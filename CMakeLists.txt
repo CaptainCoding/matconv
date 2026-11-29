@@ -148,6 +148,7 @@ if(MATCONV_WITH_SDK)
         src/mdl_uv_inline.cpp
         src/mdl_translation_utils.cpp
         src/materialx_to_mdl.cpp
+        src/graph_template_registry.cpp
     )
     target_compile_definitions(matconv PRIVATE
         MATCONV_WITH_SDK=1
@@ -206,6 +207,13 @@ if(BUILD_TESTING)
     )
     set_tests_properties(matconv_rejects_strict_for_mtlx_input PROPERTIES WILL_FAIL TRUE)
     if(MATCONV_WITH_SDK)
+        add_test(NAME matconv_roundtrip_cases
+            COMMAND "${CMAKE_COMMAND}"
+                "-DMATCONV_EXECUTABLE=$<TARGET_FILE:matconv>"
+                "-DMDL_CASES_DIR=${CMAKE_CURRENT_SOURCE_DIR}/tests/data/mdl"
+                "-DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/roundtrip-cases"
+                -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_roundtrip_cases.cmake"
+        )
         add_test(NAME matconv_mdl_cases
             COMMAND "${CMAKE_COMMAND}"
                 "-DMATCONV_EXECUTABLE=$<TARGET_FILE:matconv>"
@@ -215,6 +223,8 @@ if(BUILD_TESTING)
                 -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_mdl_cases.cmake"
         )
     endif()
+    
+    
     if(MATCONV_DIAGNOSTIC_RENDERER)
         add_executable(matconv_diagnostic_texture_test
             tests/diagnostic_texture_test.cpp)

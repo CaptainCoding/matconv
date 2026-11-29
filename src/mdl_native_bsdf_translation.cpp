@@ -2,6 +2,133 @@
 
 namespace matconv::detail::mdl_translation {
 
+MxExpression ExpressionTranslator::translate_direct_curve_layer(
+    const mdl::IExpression *expression, const MxExpression &geometry_normal) {
+  const auto find_call = [this](const mdl::IExpression *value,
+                                mdl::IFunction_definition::Semantics semantic) {
+    mi::base::Handle<const mdl::IExpression> resolved;
+    while (value && value->get_kind() == mdl::IExpression::EK_TEMPORARY) {
+      resolved = resolve_temporary(
+          static_cast<const mdl::IExpression_temporary *>(value)->get_index());
+      value = resolved.get();
+    }
+    if (!value || value->get_kind() != mdl::IExpression::EK_DIRECT_CALL)
+      return mi::base::Handle<const mdl::IExpression_direct_call>();
+    auto call = mi::base::Handle<const mdl::IExpression_direct_call>(
+        value->get_interface<mdl::IExpression_direct_call>());
+    mi::base::Handle<const mdl::IFunction_definition> definition(
+        call && call->get_definition()
+            ? transaction_->access<mdl::IFunction_definition>(
+                  call->get_definition())
+            : nullptr);
+    if (!definition || definition->get_semantic() != semantic)
+      return mi::base::Handle<const mdl::IExpression_direct_call>();
+    return call;
+  };
+  using S = mdl::IFunction_definition;
+  auto curve = find_call(expression, S::DS_INTRINSIC_DF_CUSTOM_CURVE_LAYER);
+  if (!curve)
+    return {};
+  mi::base::Handle<const mdl::IExpression> layer_expression(
+      argument(curve.get(), "layer"));
+  mi::base::Handle<const mdl::IExpression> base_expression(
+      argument(curve.get(), "base"));
+  auto ggx = find_call(layer_expression.get(),
+                       S::DS_INTRINSIC_DF_MICROFACET_GGX_SMITH_BSDF);
+  auto diffuse =
+      find_call(base_expression.get(), S::DS_INTRINSIC_DF_DIFFUSE_REFLECTION_BSDF);
+  if (!ggx || !diffuse)
+    return {};
+
+  mi::base::Handle<const mdl::IExpression> mode(argument(ggx.get(), "mode"));
+  mi::base::Handle<const mdl::IExpression> tint(argument(ggx.get(), "tint"));
+  mi::base::Handle<const mdl::IExpression> multiscatter(
+      argument(diffuse.get(), "multiscatter_tint"));
+  mi::base::Handle<const mdl::IExpression> ggx_backscatter(
+      argument(ggx.get(), "backscatter"));
+  mi::base::Handle<const mdl::IExpression> curve_backscatter(
+      argument(curve.get(), "backscatter"));
+  if (!mode || mode->get_kind() != mdl::IExpression::EK_CONSTANT ||
+      enum_name(mode.get()) != "scatter_reflect" ||
+      !is_unit_ior_expression(tint.get(), compiled_) ||
+      !is_neutral_expression(multiscatter.get()) ||
+      (ggx_backscatter && enum_name(ggx_backscatter.get()) != "backscatter_none") ||
+      (curve_backscatter && enum_name(curve_backscatter.get()) != "backscatter_none"))
+    return {};
+
+  const auto input = [this](const mdl::IExpression_direct_call *call,
+                            const char *name) {
+    return translate(argument(call, name).get());
+  };
+  MxExpression diffuse_color = input(diffuse.get(), "tint");
+  MxExpression diffuse_roughness = input(diffuse.get(), "roughness");
+  MxExpression normal_reflectivity = input(curve.get(), "normal_reflectivity");
+  MxExpression grazing_reflectivity = input(curve.get(), "grazing_reflectivity");
+  MxExpression exponent = input(curve.get(), "exponent");
+  MxExpression weight = input(curve.get(), "weight");
+  MxExpression roughness_u = input(ggx.get(), "roughness_u");
+  MxExpression roughness_v = input(ggx.get(), "roughness_v");
+  MxExpression tangent = input(ggx.get(), "tangent_u");
+  mi::base::Handle<const mdl::IExpression> curve_normal_expr(
+      argument(curve.get(), "normal"));
+  MxExpression curve_normal =
+      is_state_normal_expression(curve_normal_expr.get(), compiled_, transaction_)
+          ? geometry_normal
+          : translate(curve_normal_expr.get());
+  if (!geometry_normal.valid() || geometry_normal.type != "vector3" ||
+      !curve_normal.valid() || curve_normal.type != "vector3" ||
+      !diffuse_color.valid() || diffuse_color.type != "color3" ||
+      !diffuse_roughness.valid() || diffuse_roughness.type != "float" ||
+      !normal_reflectivity.valid() || normal_reflectivity.type != "float" ||
+      !grazing_reflectivity.valid() || grazing_reflectivity.type != "float" ||
+      !exponent.valid() || exponent.type != "float" ||
+      !weight.valid() || weight.type != "float" ||
+      !roughness_u.valid() || roughness_u.type != "float" ||
+      !roughness_v.valid() || roughness_v.type != "float" ||
+      !tangent.valid() || tangent.type != "vector3")
+    return {};
+
+  mx::NodePtr roughness =
+      graph_->addNode("combine2", next_name("direct_roughness"), "vector2");
+  add_node_inputs_from_definition(roughness);
+  mx::NodePtr base = graph_->addNode("oren_nayar_diffuse_bsdf",
+                                     next_name("direct_diffuse"), "BSDF");
+  add_node_inputs_from_definition(base);
+  mx::NodePtr top = graph_->addNode("generalized_schlick_bsdf",
+                                    next_name("direct_ggx"), "BSDF");
+  add_node_inputs_from_definition(top);
+  top->getInput("color82")->setValueString("1.0, 1.0, 1.0");
+  mx::NodePtr layer =
+      graph_->addNode("layer", next_name("direct_layer"), "BSDF");
+  layer->setNodeDefString("ND_layer_bsdf");
+  add_node_inputs_from_definition(layer);
+  const auto connect = [this](const MxExpression &value,
+                              const mx::NodePtr &node, const char *name) {
+    return connect_expression(value, node->getInput(name), report_, material_,
+                              name);
+  };
+  if (!connect(roughness_u, roughness, "in1") ||
+      !connect(roughness_v, roughness, "in2") ||
+      !connect(diffuse_color, base, "color") ||
+      !connect(diffuse_roughness, base, "roughness") ||
+      !connect(geometry_normal, base, "normal") ||
+      !connect(normal_reflectivity, top, "color0") ||
+      !connect(grazing_reflectivity, top, "color90") ||
+      !connect(exponent, top, "exponent") ||
+      !connect(weight, top, "weight") ||
+      !connect({roughness, {}, "vector2"}, top, "roughness") ||
+      !connect(curve_normal, top, "normal") ||
+      !connect(tangent, top, "tangent") ||
+      !connect({top, {}, "BSDF"}, layer, "top") ||
+      !connect({base, {}, "BSDF"}, layer, "base"))
+    return {};
+  report_.translated_nodes += 4;
+  report_.warn_approximation(material_ +
+               ": direct GGX layer uses MaterialX energy compensation; "
+               "MDL multiscatter tint may differ.");
+  return {layer, {}, "BSDF"};
+}
+
 MxExpression ExpressionTranslator::translate_thin_film(
     const mdl::IExpression_direct_call *expression) {
   mi::base::Handle<const mdl::IExpression_list> arguments(

@@ -29,19 +29,22 @@ set(cases
     "parameterized_scatter_both|<standard_surface"
     "directional_glass|<standard_surface"
     "measured_curve_glass|<standard_surface"
-    "custom_curve_layer|<standard_surface"
+    "custom_curve_layer|<generalized_schlick_bsdf"
     "thin_film|<standard_surface"
     "emission|<standard_surface"
     "color_lerp|color_lerp_delta_"
     "textured_diffuse|<image "
     "textured_roughness|<image "
     "base_file_texture|<image "
-    "base_file_texture_alpha|<standard_surface"
+    "base_file_texture_alpha|<extract name=\"file_texture_alpha_"
     "base_file_texture_transformed|<image "
+    "base_checker|<mix name=\"checker_color_"
     "texture_return_conditional|<ifequal "
     "texture_return_partial|<ifequal "
     "texture_function|<image "
     "texture_function_unsupported|<standard_surface"
+    "struct_fields|<ifequal "
+    "struct_fields_partial|<ifequal "
     "texture_channels|<extract "
     "metallic_diffuse_layer|<mix name=\"metal_diffuse_mix_"
     "color_layers|<mix name=\"color_layer_"
@@ -51,6 +54,8 @@ set(cases
     "perlin_texture|<noise3d "
     "perlin_unsupported|<standard_surface"
     "radians_vector|<multiply name=\"radians_"
+    "math_extended|<atan2 "
+    "math_composed|<blackbody "
     "sheen_fabric|<standard_surface"
     "unsupported_color_layer|<standard_surface"
     "uv_transform|<combine3 name=\"transformed_uv_"
@@ -71,6 +76,62 @@ set(cases
 file(MAKE_DIRECTORY "${OUTPUT_DIR}")
 set(roundtrip_directory "${OUTPUT_DIR}/roundtrip")
 file(MAKE_DIRECTORY "${roundtrip_directory}")
+
+foreach(material IN ITEMS direct_curve_parameters direct_curve_partial direct_curve_tinted)
+    set(output "${OUTPUT_DIR}/${material}.mtlx")
+    execute_process(
+        COMMAND "${MATCONV_EXECUTABLE}" mdl-to-mtlx
+            --input "${MDL_CASES_DIR}/direct_curve_cases.mdl"
+            --output "${output}" --material "${material}" --mdl-path "${MDL_PATH}"
+        RESULT_VARIABLE result OUTPUT_VARIABLE stdout ERROR_VARIABLE stderr)
+    if(NOT result EQUAL 0)
+        message(FATAL_ERROR "${material} failed:\n${stdout}${stderr}")
+    endif()
+    file(READ "${output}" direct_graph)
+    if(material STREQUAL "direct_curve_parameters")
+        foreach(fragment IN ITEMS "<surface name=" "<layer name="
+                "<generalized_schlick_bsdf " "<oren_nayar_diffuse_bsdf "
+                "name=\"in1\" type=\"float\" interfacename=\"u\""
+                "name=\"in2\" type=\"float\" interfacename=\"v\""
+                "name=\"weight\" type=\"float\" interfacename=\"weight\""
+                "name=\"color\" type=\"color3\" interfacename=\"base_color\""
+                "name=\"opacity\" type=\"float\" interfacename=\"opacity\""
+                "name=\"color0\""
+                "name=\"color90\"" "name=\"exponent\"")
+            string(FIND "${direct_graph}" "${fragment}" found)
+            if(found EQUAL -1)
+                message(FATAL_ERROR "${material} is missing ${fragment}")
+            endif()
+        endforeach()
+        if(direct_graph MATCHES "<standard_surface" OR
+           NOT stdout MATCHES "energy compensation")
+            message(FATAL_ERROR "${material} did not use the warned direct graph:\n${stdout}")
+        endif()
+        execute_process(
+            COMMAND "${MATCONV_EXECUTABLE}" mtlx-to-mdl
+                --input "${output}" --output "${roundtrip_directory}/${material}.mdl"
+                --material "${material}"
+            RESULT_VARIABLE reverse_result OUTPUT_VARIABLE reverse_stdout
+            ERROR_VARIABLE reverse_stderr)
+        if(NOT reverse_result EQUAL 0)
+            message(FATAL_ERROR "${material} reverse conversion failed:\n${reverse_stdout}${reverse_stderr}")
+        endif()
+        execute_process(
+            COMMAND "${MATCONV_EXECUTABLE}" mdl-to-mtlx
+                --input "${roundtrip_directory}/${material}.mdl"
+                --output "${OUTPUT_DIR}/${material}_recompiled.mtlx"
+                --material "${material}" --mdl-path "${roundtrip_directory}"
+            RESULT_VARIABLE recompile_result OUTPUT_VARIABLE recompile_stdout
+            ERROR_VARIABLE recompile_stderr)
+        if(NOT recompile_result EQUAL 0)
+            message(FATAL_ERROR "${material} generated MDL did not compile:\n${recompile_stdout}${recompile_stderr}")
+        endif()
+    elseif(NOT direct_graph MATCHES "<standard_surface" OR
+           direct_graph MATCHES "<generalized_schlick_bsdf" OR
+           NOT stdout MATCHES "direct BSDF mapping is unavailable")
+        message(FATAL_ERROR "${material} did not fall back cleanly:\n${stdout}${stderr}")
+    endif()
+endforeach()
 
 foreach(case IN LISTS cases)
     string(REPLACE "|" ";" parts "${case}")
@@ -99,6 +160,64 @@ foreach(case IN LISTS cases)
         message(FATAL_ERROR
             "${material} output does not contain expected fragment '${expected}'.\n"
             "Converter output:\n${stdout}${stderr}")
+    endif()
+    if(material STREQUAL "math_extended")
+        foreach(fragment IN ITEMS
+                "<asin " "<acos " "<atan2 " "<distance "
+                "nodedef=\"ND_distance_vector3\""
+                "<absval name=\"distance_"
+                "<multiply name=\"degrees_"
+                "<not " "<ifequal " "<dotproduct name=\"luminance_")
+            string(FIND "${generated}" "${fragment}" found)
+            if(found EQUAL -1)
+                message(FATAL_ERROR
+                    "math_extended output does not contain '${fragment}'.")
+            endif()
+        endforeach()
+    endif()
+    if(material STREQUAL "math_composed")
+        foreach(fragment IN ITEMS
+                "<atan2 name=\"atan_"
+                "<power name=\"exp2_"
+                "<ln name=\"logarithm_"
+                "<divide name=\"rsqrt_"
+                "<exp name=\"hyperbolic_exp_"
+                "<absval name=\"round_abs_"
+                "<ifgreatereq name=\"step_"
+                "<ifequal name=\"isnan_equal_"
+                "<ifgreatereq name=\"isfinite_upper_"
+                "<sin name=\"sincos_sin_"
+                "<cos name=\"sincos_cos_"
+                "<floor name=\"modf_floor_"
+                "<max name=\"max_value_"
+                "<min name=\"min_value_"
+                "<blackbody ")
+            string(FIND "${generated}" "${fragment}" found)
+            if(found EQUAL -1)
+                message(FATAL_ERROR
+                    "math_composed output does not contain '${fragment}'.")
+            endif()
+        endforeach()
+        if("${stdout}${stderr}" MATCHES "unsupported MDL call")
+            message(FATAL_ERROR
+                "math_composed unexpectedly left an MDL function unsupported:\n${stdout}${stderr}")
+        endif()
+    endif()
+    if(material STREQUAL "base_checker")
+        foreach(fragment IN ITEMS "<fract " "<floor "
+                "<position " "<dotproduct name=\"luminance_"
+                "0.212671, 0.715160, 0.072169"
+                "interfacename=\"checker_position\""
+                "interfacename=\"blur\"")
+            string(FIND "${generated}" "${fragment}" found)
+            if(found EQUAL -1)
+                message(FATAL_ERROR
+                    "base_checker output does not contain '${fragment}'.")
+            endif()
+        endforeach()
+        if(stdout MATCHES "unsupported texture_return source")
+            message(FATAL_ERROR "base_checker was not translated: ${stdout}")
+        endif()
     endif()
     if(material STREQUAL "textured_diffuse")
         foreach(fragment IN ITEMS
@@ -146,6 +265,32 @@ foreach(case IN LISTS cases)
     if(material STREQUAL "texture_function_unsupported")
         if(NOT "${stdout}${stderr}" MATCHES "unsupported texture_return source")
             message(FATAL_ERROR "texture_function_unsupported did not report its unsupported function body.")
+        endif()
+    endif()
+    if(material STREQUAL "struct_fields")
+        foreach(fragment IN ITEMS
+                "<input name=\"base_color\" type=\"color3\" nodename=\"conditional_"
+                "<input name=\"diffuse_roughness\" type=\"float\" nodename=\"conditional_"
+                "interfacename=\"use_first\""
+                "interfacename=\"tint\""
+                "interfacename=\"roughness\"")
+            string(FIND "${generated}" "${fragment}" found)
+            if(found EQUAL -1)
+                message(FATAL_ERROR "struct_fields is missing '${fragment}'.")
+            endif()
+        endforeach()
+        if("${stdout}${stderr}" MATCHES "unsupported MDL struct field")
+            message(FATAL_ERROR "struct_fields lost a field:\n${stdout}${stderr}")
+        endif()
+    endif()
+    if(material STREQUAL "struct_fields_partial")
+        if(NOT "${stdout}${stderr}" MATCHES
+               "struct field conditional branch could not be represented" OR
+           NOT "${stdout}${stderr}" MATCHES "unsupported MDL struct field" OR
+           generated MATCHES
+               "<input name=\"base_color\" type=\"color3\" nodename=\"conditional_")
+            message(FATAL_ERROR
+                "struct_fields_partial did not reject the incomplete color branch:\n${stdout}${stderr}")
         endif()
     endif()
     if(material STREQUAL "textured_roughness")
@@ -236,9 +381,22 @@ foreach(case IN LISTS cases)
         endif()
     endif()
     if(material STREQUAL "base_file_texture_alpha")
-        if(NOT "${stdout}${stderr}" MATCHES
-                "base::file_texture mono supports only mono_average")
-            message(FATAL_ERROR "Unsupported alpha mono mode was not reported.")
+        foreach(fragment IN ITEMS "nodedef=\"ND_image_vector4\""
+                "nodedef=\"ND_extract_vector4\""
+                "<input name=\"index\" type=\"integer\" value=\"3\""
+                "<input name=\"diffuse_roughness\" type=\"float\" nodename=\"file_texture_alpha_offset_"
+                "value=\"textures/alpha.png\""
+                "interfacename=\"scale\""
+                "interfacename=\"offset\""
+                "<dotproduct name=\"luminance_"
+                "<max name=\"file_texture_max_")
+            string(FIND "${generated}" "${fragment}" found)
+            if(found EQUAL -1)
+                message(FATAL_ERROR "base_file_texture_alpha is missing '${fragment}'.")
+            endif()
+        endforeach()
+        if("${stdout}${stderr}" MATCHES "mono source is unsupported|unsupported ::base::texture_return")
+            message(FATAL_ERROR "base_file_texture_alpha was not translated: ${stdout}${stderr}")
         endif()
     endif()
     if(material STREQUAL "texture_return_conditional")
@@ -270,15 +428,13 @@ foreach(case IN LISTS cases)
         endif()
     endif()
     if(material STREQUAL "texture_return_partial")
-        if(NOT "${stdout}${stderr}" MATCHES
-                "base::file_texture mono supports only mono_average" OR
-           NOT "${stdout}${stderr}" MATCHES
-                "one conditional expression branch was omitted")
+        if(NOT "${stdout}${stderr}" MATCHES "one conditional expression branch was omitted")
             message(FATAL_ERROR "${material} did not report its unsupported mono branch.")
         endif()
         if(NOT "${generated}" MATCHES
-                "<input name=\"base_color\" type=\"color3\" nodename=\"conditional_")
-            message(FATAL_ERROR "${material} lost its supported color branches.")
+                "<input name=\"base_color\" type=\"color3\" nodename=\"conditional_" OR
+           NOT "${generated}" MATCHES "<extract name=\"file_texture_alpha_")
+            message(FATAL_ERROR "${material} lost its supported color or mono branch.")
         endif()
     endif()
     if(material STREQUAL "base_file_texture_transformed")
@@ -956,8 +1112,11 @@ foreach(case IN LISTS cases)
        material STREQUAL "texture_return_conditional" OR
        material STREQUAL "texture_return_partial" OR
        material STREQUAL "texture_function" OR
+       material STREQUAL "struct_fields" OR
        material STREQUAL "scalar_vector_constructor" OR
        material STREQUAL "vector_lerp" OR
+       material STREQUAL "math_extended" OR
+       material STREQUAL "base_checker" OR
        material STREQUAL "uv_transform" OR
        material STREQUAL "uv_function" OR
        material STREQUAL "uv_function_conditional" OR

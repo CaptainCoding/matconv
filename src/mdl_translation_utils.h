@@ -23,9 +23,16 @@ namespace mdl = mi::neuraylib;
 struct ConversionReport {
   std::size_t graph_inputs = 0;
   std::size_t translated_nodes = 0;
+  std::size_t incomplete_warnings = 0;
   std::vector<std::string> warnings;
 
-  void warn(std::string message) { warnings.push_back(std::move(message)); }
+  void warn(std::string message) {
+    ++incomplete_warnings;
+    warnings.push_back(std::move(message));
+  }
+  void warn_approximation(std::string message) {
+    warnings.push_back(std::move(message));
+  }
 };
 
 struct MxExpression {

@@ -47,6 +47,9 @@ public:
   MxExpression scalarize_color(const MxExpression &expression,
                                const std::string &prefix);
 
+  MxExpression translate_direct_curve_layer(
+      const mdl::IExpression *expression, const MxExpression &geometry_normal);
+
   bool approximate_bsdf(const mdl::IExpression *expression,
                         const mx::NodePtr &surface,
                         const MxExpression &layer_weight = {},
@@ -139,7 +142,8 @@ private:
                               const MxExpression &tint_override,
                               const MxExpression &transmission_override,
                               bool smooth_specular = false,
-                              bool simple_glossy = false);
+                              bool simple_glossy = false,
+                              const char *alternate_model = nullptr);
 
   bool approximate_specular(const mdl::IExpression_direct_call *call,
                             const mx::NodePtr &surface,
@@ -333,12 +337,20 @@ private:
   MxExpression translate_color_layers(const mdl::IExpression_direct_call *call,
                                       bool mono);
 
+  MxExpression translate_luminance(const MxExpression &expression);
+
+  MxExpression translate_checker_texture(
+      const mdl::IExpression_direct_call *call, bool mono);
+
   MxExpression
   translate_perlin_texture(const mdl::IExpression_direct_call *call, bool mono);
 
   MxExpression
   translate_file_texture_field(const mdl::IExpression_direct_call *field,
                                bool mono);
+
+  MxExpression translate_struct_field(const mdl::IExpression *source,
+                                      const std::string &field);
 
   MxExpression translate_texture_return_field(const mdl::IExpression *source,
                                                bool mono);

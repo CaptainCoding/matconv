@@ -26,6 +26,7 @@
 #include <cstddef>
 #include <filesystem>
 #include <iostream>
+#include <memory>
 #include <stdexcept>
 #include <string>
 
@@ -267,6 +268,28 @@ void apply_material_ior(const mdl::ICompiled_material *compiled,
                 ": material IOR could not be applied to standard_surface.");
 }
 
+bool is_custom_curve_layer(const mdl::IExpression *expression,
+                           const mdl::ICompiled_material *compiled,
+                           mdl::ITransaction *transaction) {
+  mi::base::Handle<const mdl::IExpression> temporary;
+  while (expression &&
+         expression->get_kind() == mdl::IExpression::EK_TEMPORARY) {
+    temporary = compiled->get_temporary(
+        static_cast<const mdl::IExpression_temporary *>(expression)->get_index());
+    expression = temporary.get();
+  }
+  if (!expression || expression->get_kind() != mdl::IExpression::EK_DIRECT_CALL)
+    return false;
+  const char *name =
+      static_cast<const mdl::IExpression_direct_call *>(expression)
+          ->get_definition();
+  mi::base::Handle<const mdl::IFunction_definition> definition(
+      name ? transaction->access<mdl::IFunction_definition>(name) : nullptr);
+  return definition &&
+         definition->get_semantic() ==
+             mdl::IFunction_definition::DS_INTRINSIC_DF_CUSTOM_CURVE_LAYER;
+}
+
 void add_material(mx::DocumentPtr document,
                   const mdl::IFunction_definition *definition,
                   mdl::ITransaction *transaction,
@@ -307,26 +330,83 @@ void add_material(mx::DocumentPtr document,
   const std::string graph_name =
       unique_element_name(document, safe_name + "_graph");
   mx::NodeGraphPtr graph = document->addNodeGraph(graph_name);
-  mx::NodePtr surface =
-      create_standard_surface_shader(graph, "surface_shader");
-  mx::NodePtr default_normal = surface->getInput("normal")->getConnectedNode();
-
-  ExpressionTranslator translator(compiled.get(), transaction, graph, report,
-                                  name, texture_packager, resource_directory,
-                                  mdl_factory, mdl_impexp, scope);
   mi::base::Handle<const mdl::IExpression> scattering(
       compiled->lookup_sub_expression("surface.scattering"));
-  if (!translator.approximate_bsdf(scattering.get(), surface)) {
-    surface->getInput("base")->setValueString("1.0");
-    report.warn(name +
-                ": surface.scattering could not be translated; using neutral "
-                "gray diffuse.");
+  mi::base::Handle<const mdl::IExpression> normal_expression(
+      compiled->lookup_sub_expression("geometry.normal"));
+  mi::base::Handle<const mdl::IExpression> emission_expression(
+      compiled->lookup_sub_expression("surface.emission.emission"));
+  mi::base::Handle<const mdl::IExpression> ior_expression(
+      compiled->lookup_sub_expression("ior"));
+
+  const ConversionReport report_before_direct = report;
+  auto translator = std::make_unique<ExpressionTranslator>(
+      compiled.get(), transaction, graph, report, name, texture_packager,
+      resource_directory, mdl_factory, mdl_impexp, scope);
+  MxExpression geometry_normal;
+  MxExpression direct_bsdf;
+  const bool is_curve_layer =
+      is_custom_curve_layer(scattering.get(), compiled.get(), transaction);
+  const bool try_direct =
+      is_curve_layer &&
+      is_neutral_expression(emission_expression.get()) &&
+      is_unit_ior_expression(ior_expression.get(), compiled.get());
+  if (try_direct) {
+    if (is_state_normal_expression(normal_expression.get(), compiled.get(),
+                                   transaction)) {
+      mx::NodePtr normal = graph->addNode(
+          "normal", unique_element_name(graph, "surface_normal"), "vector3");
+      add_node_inputs_from_definition(normal);
+      normal->getInput("space")->setValueString("world");
+      geometry_normal = {normal, {}, "vector3"};
+    } else {
+      geometry_normal = translator->translate(normal_expression.get());
+    }
+    direct_bsdf = translator->translate_direct_curve_layer(scattering.get(),
+                                                            geometry_normal);
+    if (report.incomplete_warnings != report_before_direct.incomplete_warnings)
+      direct_bsdf = {};
+  }
+
+  if (!direct_bsdf.valid() && try_direct) {
+    translator.reset();
+    document->removeNodeGraph(graph_name);
+    report = report_before_direct;
+    graph = document->addNodeGraph(graph_name);
+    translator = std::make_unique<ExpressionTranslator>(
+        compiled.get(), transaction, graph, report, name, texture_packager,
+        resource_directory, mdl_factory, mdl_impexp, scope);
+    geometry_normal = {};
+  }
+
+  mx::NodePtr surface;
+  mx::NodePtr default_normal;
+  if (direct_bsdf.valid()) {
+    surface = graph->addNode("surface", unique_element_name(graph, "surface_shader"),
+                             "surfaceshader");
+    add_node_inputs_from_definition(surface);
+    if (!connect_expression(direct_bsdf, surface->getInput("bsdf"), report,
+                            name, "surface.scattering"))
+      throw std::runtime_error("Could not connect direct MaterialX BSDF for " +
+                               name + ".");
+  } else {
+    surface = create_standard_surface_shader(graph, "surface_shader");
+    default_normal = surface->getInput("normal")->getConnectedNode();
+    if (is_curve_layer)
+      report.warn(name +
+                  ": direct BSDF mapping is unavailable; using standard_surface.");
+    if (!translator->approximate_bsdf(scattering.get(), surface)) {
+      surface->getInput("base")->setValueString("1.0");
+      report.warn(name +
+                  ": surface.scattering could not be translated; using neutral "
+                  "gray diffuse.");
+    }
   }
 
   mi::base::Handle<const mdl::IExpression> opacity_expression(
       compiled->lookup_sub_expression("geometry.cutout_opacity"));
   if (!is_neutral_expression(opacity_expression.get())) {
-    MxExpression opacity = translator.translate(opacity_expression.get());
+    MxExpression opacity = translator->translate(opacity_expression.get());
     connect_expression(opacity, surface->getInput("opacity"), report, name,
                        "geometry.cutout_opacity");
   }
@@ -335,12 +415,13 @@ void add_material(mx::DocumentPtr document,
       compiled->lookup_sub_expression("thin_walled"));
   if (!is_neutral_expression(thin_walled_expression.get())) {
     MxExpression thin_walled =
-        translator.translate(thin_walled_expression.get());
+        translator->translate(thin_walled_expression.get());
     connect_expression(thin_walled, surface->getInput("thin_walled"), report,
                        name, "thin_walled");
   }
-  connect_standard_surface_emission(translator, compiled.get(), surface,
-                                    report, name, "surface.emission");
+  if (!direct_bsdf.valid())
+    connect_standard_surface_emission(*translator, compiled.get(), surface,
+                                      report, name, "surface.emission");
 
   const std::string output_name =
       unique_element_name(graph, "surface_output");
@@ -354,14 +435,12 @@ void add_material(mx::DocumentPtr document,
   material_surface->setNodeGraphString(graph_name);
   material_surface->setOutputString(output_name);
 
-  add_displacement(graph, translator, compiled.get(), material, report, name);
-  MxExpression geometry_normal;
-  mi::base::Handle<const mdl::IExpression> normal_expression(
-      compiled->lookup_sub_expression("geometry.normal"));
-  if (!is_neutral_expression(normal_expression.get()) &&
+  add_displacement(graph, *translator, compiled.get(), material, report, name);
+  if (!direct_bsdf.valid() &&
+      !is_neutral_expression(normal_expression.get()) &&
       !is_state_normal_expression(normal_expression.get(), compiled.get(),
                                   transaction)) {
-    MxExpression normal = translator.translate(normal_expression.get());
+    MxExpression normal = translator->translate(normal_expression.get());
     if (normal.valid() && normal.type == "vector3" && normal.node &&
         normal.node->getCategory() == "normal") {
       report.warn(name +
@@ -374,10 +453,12 @@ void add_material(mx::DocumentPtr document,
                   ": geometry.normal could not be represented as a vector3.");
     }
   }
-  apply_geometry_normal(geometry_normal, surface, default_normal, report, name);
-  add_backface(graph, translator, compiled.get(), material, report, name,
+  if (!direct_bsdf.valid())
+    apply_geometry_normal(geometry_normal, surface, default_normal, report, name);
+  add_backface(graph, *translator, compiled.get(), material, report, name,
                geometry_normal);
-  apply_material_ior(compiled.get(), translator, surface, report, name);
+  if (!direct_bsdf.valid())
+    apply_material_ior(compiled.get(), *translator, surface, report, name);
   report_unsupported_slot(compiled.get(), "volume.scattering", report, name);
   report_unsupported_slot(compiled.get(), "volume.absorption_coefficient",
                           report, name);
@@ -407,7 +488,7 @@ void write_materialx_document(const mx::DocumentPtr &document,
 
 } // namespace
 
-int mdl_to_materialx(const Options &options) {
+int mdl_to_materialx(const Options &options, bool require_single) {
   MdlRuntime runtime(options);
   mi::neuraylib::INeuray *neuray = runtime.get();
 
@@ -500,6 +581,10 @@ int mdl_to_materialx(const Options &options) {
                                  : "No matching MDL material was found: " +
                                        options.material);
   }
+  if (require_single && emitted_materials != 1)
+    throw std::runtime_error(
+        "The MDL module contains multiple matching materials; select one "
+        "with --material for the roundtrip.");
 
   transaction->abort();
   validate_materialx_document(document);

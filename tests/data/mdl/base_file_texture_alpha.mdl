@@ -4,13 +4,33 @@ import ::base::*;
 import ::df::*;
 import ::tex::*;
 
-export material base_file_texture_alpha() = material(
+export material base_file_texture_alpha(
+    color scale = color(0.3, 0.6, 0.9),
+    color offset = color(0.1, 0.2, 0.3)
+) = let {
+    float alpha = base::file_texture(
+        texture: texture_2d("textures/alpha.png", tex::gamma_linear),
+        color_scale: scale,
+        color_offset: offset,
+        mono_source: base::mono_alpha
+    ).mono;
+    float luminance = base::file_texture(
+        texture: texture_2d("textures/checker.png", tex::gamma_linear),
+        color_scale: scale,
+        color_offset: offset,
+        mono_source: base::mono_luminance
+    ).mono;
+    float maximum = base::file_texture(
+        texture: texture_2d("textures/checker.png", tex::gamma_linear),
+        color_scale: scale,
+        color_offset: offset,
+        mono_source: base::mono_maximum
+    ).mono;
+} in material(
     surface: material_surface(
         scattering: df::diffuse_reflection_bsdf(
-            roughness: base::file_texture(
-                texture: texture_2d("textures/checker.png", tex::gamma_linear),
-                mono_source: base::mono_alpha
-            ).mono
+            tint: color(luminance, maximum, alpha),
+            roughness: alpha
         )
     )
 );

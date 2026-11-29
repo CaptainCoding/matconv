@@ -44,9 +44,11 @@ bool validate_options(const Options &options, bool has_input, bool has_output,
     return false;
   }
 
-  const bool mdl_input = options.direction == Direction::MdlToMaterialX;
+  const bool mdl_input = options.direction != Direction::MaterialXToMdl;
+  const bool roundtrip = options.direction == Direction::MdlRoundtrip;
   const auto expected_input_extension = mdl_input ? ".mdl" : ".mtlx";
-  const auto expected_output_extension = mdl_input ? ".mtlx" : ".mdl";
+  const auto expected_output_extension =
+      mdl_input && !roundtrip ? ".mtlx" : ".mdl";
   if (options.input.extension() != expected_input_extension ||
       options.output.extension() != expected_output_extension) {
     error = "File extensions do not match the selected conversion direction.";
@@ -59,6 +61,11 @@ bool validate_options(const Options &options, bool has_input, bool has_output,
   }
   if (!mdl_input && options.strict) {
     error = "--strict is only valid for mdl-to-mtlx.";
+    return false;
+  }
+  if (!options.intermediate.empty() &&
+      (!roundtrip || options.intermediate.extension() != ".mtlx")) {
+    error = "--intermediate requires mdl-roundtrip and an .mtlx file.";
     return false;
   }
   return true;
@@ -74,13 +81,16 @@ void print_help() {
       << "  matconv mdl-to-mtlx --input FILE.mdl --output FILE.mtlx "
          "[options]\n"
       << "  matconv mtlx-to-mdl --input FILE.mtlx --output FILE.mdl "
-         "[options]\n\n"
+         "[options]\n"
+      << "  matconv mdl-roundtrip --input FILE.mdl --output FILE.mdl "
+         "[--intermediate FILE.mtlx] [options]\n\n"
       << "Options:\n"
       << "  --material NAME       Select an exported MDL material or "
          "MaterialX renderable.\n"
       << "  --mdl-path DIR        Add an MDL module/resource search path; "
          "repeatable.\n"
-      << "  --strict              Fail on conversion warnings (mdl-to-mtlx).\n"
+      << "  --strict              Fail on MDL-to-MaterialX warnings.\n"
+      << "  --intermediate FILE   MaterialX output for mdl-roundtrip.\n"
       << "  -h, --help            Show this help.\n"
       << "  --version             Show the version.\n\n"
       << "Dependencies are fetched and built with:\n"
@@ -106,6 +116,8 @@ CommandLineResult parse_command_line(int argc, char *argv[]) {
     options.direction = Direction::MdlToMaterialX;
   else if (command == "mtlx-to-mdl")
     options.direction = Direction::MaterialXToMdl;
+  else if (command == "mdl-roundtrip")
+    options.direction = Direction::MdlRoundtrip;
   else
     return error_result("Unknown command: " + std::string(command));
 
@@ -118,7 +130,8 @@ CommandLineResult parse_command_line(int argc, char *argv[]) {
       continue;
     }
     if (argument != "--input" && argument != "--output" &&
-        argument != "--material" && argument != "--mdl-path") {
+        argument != "--material" && argument != "--mdl-path" &&
+        argument != "--intermediate") {
       return error_result("Unknown option: " + std::string(argument));
     }
 
@@ -135,6 +148,8 @@ CommandLineResult parse_command_line(int argc, char *argv[]) {
       has_output = true;
     } else if (argument == "--material") {
       options.material = value;
+    } else if (argument == "--intermediate") {
+      options.intermediate = value;
     } else {
       options.mdl_paths.emplace_back(value);
     }

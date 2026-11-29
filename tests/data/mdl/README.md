@@ -1,14 +1,14 @@
 # MDL converter cases
 
 Each `.mdl` file isolates a conversion feature. `run_mdl_cases.cmake` converts
-each case and checks that the result contains a renderable MaterialX
-`standard_surface` approximation rather than a black BSDF fallback. It also
+each case and checks for the expected MaterialX graph rather than a black
+BSDF fallback. It also
 checks that the reverse MaterialX-to-MDL conversion exports the expected
 material. Referenced image assets are copied into a `textures` folder beside
 the converted file in either direction, and the generated resource paths are
-rebased to that folder. This intentionally trades some MDL-specific lobe
-detail for compatibility with MaterialXView and other standard-surface
-renderers. Conversion warnings identify approximated features;
+rebased to that folder. Compatible curve-layer materials use a direct
+GGX-over-diffuse closure graph; other cases may use a `standard_surface`
+approximation. Conversion warnings identify approximated features;
 `mtlx-to-mdl` continues to use MaterialX's MDL shader generator for the
 reverse direction.
 
@@ -45,18 +45,22 @@ reverse direction.
 | `directional_glass.mdl` | Preservation of transmission under an omitted directional factor |
 | `measured_curve_glass.mdl` | Preservation of transmission under an omitted measured factor |
 | `custom_curve_layer.mdl` | Fresnel-shaped BSDF layering |
+| `direct_curve_cases.mdl` | Parameterized anisotropic direct layer and conservative fallback cases |
 | `thin_film.mdl` | thin-film parameters |
 | `emission.mdl` | surface emission |
 | `color_lerp.mdl` | componentwise color interpolation |
 | `textured_diffuse.mdl` | UV0 image lookup using `textures/checker.png` |
 | `textured_roughness.mdl` | UV0 image-driven GGX roughness |
 | `base_file_texture.mdl` | `base::file_texture` color and average mono with scale and offset |
-| `base_file_texture_alpha.mdl` | Explicit warning for unsupported alpha mono output |
+| `base_file_texture_alpha.mdl` | Alpha, luminance and maximum mono outputs with scale and offset |
 | `base_file_texture_transformed.mdl` | Identity texture-coordinate matrix |
+| `base_checker.mdl` | 3D checker color, blurred edges and luminance mono |
 | `texture_return_conditional.mdl` | Nested texture-return choices preserve color and mono branches |
-| `texture_return_partial.mdl` | Unsupported mono branch reports the conditional fallback |
+| `texture_return_partial.mdl` | Conditional alpha-mono branch and warning for an unsupported branch |
 | `texture_function.mdl` | Nested texture functions with bound images and distinct transformed UVs |
 | `texture_function_unsupported.mdl` | Unsupported texture-function statement body reports a loss |
+| `struct_fields.mdl` | Conditional user-defined struct fields retain parameters |
+| `struct_fields_partial.mdl` | An unsupported struct-field branch is not substituted silently |
 | `texture_channels.mdl` | Texture channel indexing, numeric selection and negation |
 | `metallic_diffuse_layer.mdl` | Color-weighted metallic and diffuse layering approximation |
 | `color_layers.mdl` | Layer blend/add/multiply/overlay, boolean expressions and signed scalar remainder |
@@ -66,6 +70,9 @@ reverse direction.
 | `perlin_texture.mdl` | Object-space 3D noise with octave accumulation and color thresholds |
 | `perlin_unsupported.mdl` | Warning and omission for unsupported Perlin phase |
 | `radians_vector.mdl` | Vector-valued degrees-to-radians conversion |
+| `math_extended.mdl` | Inverse trigonometry, distance, degrees and inequality |
+| `math_composed.mdl` | Composed graphs for inverse tangent, powers/logarithms, reciprocal root, hyperbolic functions, step, finite checks, rounding, array results, reductions and blackbody |
+| `microfacet_variants.mdl` | Beckmann and GGX V-cavities glossy approximations |
 | `sheen_fabric.mdl` | Sheen reflection with a diffuse multiscatter BSDF |
 | `unsupported_color_layer.mdl` | Unsupported mode warning and propagation of failed expressions |
 | `uv_transform.mdl` | Parameterized scale, translation and matrix-product rotation |

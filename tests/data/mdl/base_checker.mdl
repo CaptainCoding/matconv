@@ -1,0 +1,20 @@
+mdl 1.7;
+
+import ::base::*;
+import ::df::*;
+
+export material base_checker(
+    color color1 = color(0.7, 0.1, 0.2),
+    color color2 = color(0.1, 0.4, 0.7),
+    uniform float blur = 0.08,
+    uniform float checker_position = 0.35
+) = let {
+    base::texture_return checker = base::checker_texture(
+        uvw: base::coordinate_source(
+            coordinate_system: base::texture_coordinate_object),
+        color1: color1, color2: color2,
+        blur: blur, checker_position: checker_position);
+} in material(
+    surface: material_surface(scattering: df::diffuse_reflection_bsdf(
+        tint: checker.tint, roughness: checker.mono))
+);

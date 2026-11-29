@@ -1,0 +1,27 @@
+mdl 1.7;
+
+import ::anno::*;
+import ::df::*;
+
+struct surface_values {
+    color tint;
+    float roughness;
+};
+
+surface_values select_values(bool use_first, color tint, float roughness)
+    [[ anno::noinline() ]] =
+    use_first
+        ? surface_values(tint, roughness)
+        : surface_values(color(0.1, 0.3, 0.5), 0.7);
+
+export material struct_fields(
+    bool use_first = true,
+    color tint = color(0.8, 0.4, 0.2),
+    float roughness = 0.2
+) = let {
+    surface_values values = select_values(use_first, tint, roughness);
+} in material(surface: material_surface(
+    scattering: df::diffuse_reflection_bsdf(
+        tint: values.tint,
+        roughness: values.roughness)
+));

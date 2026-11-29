@@ -878,7 +878,7 @@ MxExpression ExpressionTranslator::translate_normal_texture(
                           report_, material_, "normal map scale"))
     return {};
   report_.translated_nodes += 2;
-  report_.warn(material_ +
+  report_.warn_approximation(material_ +
                ": tangent-space normal texture was approximated with a "
                "MaterialX normalmap; mirrored wrapping, clipping and crop "
                "may differ.");
@@ -1117,6 +1117,92 @@ MxExpression ExpressionTranslator::translate_perlin_texture(
   return color;
 }
 
+MxExpression ExpressionTranslator::translate_checker_texture(
+    const mdl::IExpression_direct_call *call, bool mono) {
+  MxExpression position = texture_coordinates(argument(call, "uvw").get());
+  MxExpression split = translate(argument(call, "checker_position").get());
+  MxExpression blur = translate(argument(call, "blur").get());
+  MxExpression color1 = translate(argument(call, "color1").get());
+  MxExpression color2 = translate(argument(call, "color2").get());
+  if (!position.valid() || position.type != "vector3" || !split.valid() ||
+      split.type != "float" || !blur.valid() || blur.type != "float" ||
+      !color1.valid() || color1.type != "color3" || !color2.valid() ||
+      color2.type != "color3") {
+    report_.warn(material_ +
+                 ": base::checker_texture inputs could not be represented.");
+    return {};
+  }
+  const auto binary = [this](const char *op, const MxExpression &left,
+                             const MxExpression &right) {
+    return make_binary_expression(op, "float", left, right, "checker");
+  };
+  const auto unary = [this](const char *op,
+                            const MxExpression &value) -> MxExpression {
+    if (!value.valid())
+      return {};
+    mx::NodePtr node = graph_->addNode(op, next_name("checker"), "float");
+    add_node_inputs_from_definition(node);
+    if (!connect_expression(value, node->getInput("in"), report_, material_,
+                            "checker texture"))
+      return {};
+    ++report_.translated_nodes;
+    return {node, {}, "float"};
+  };
+  MxExpression zero = make_constant_expression("float", "0.0", "checker_zero");
+  MxExpression one = make_constant_expression("float", "1.0", "checker_one");
+  MxExpression half = make_constant_expression("float", "0.5", "checker_half");
+  MxExpression two = make_constant_expression("float", "2.0", "checker_two");
+  std::array<MxExpression, 3> components;
+  for (mi::Size i = 0; i < components.size(); ++i) {
+    mx::NodePtr extract =
+        graph_->addNode("extract", next_name("checker_coordinate"), "float");
+    extract->setNodeDefString("ND_extract_vector3");
+    add_node_inputs_from_definition(extract);
+    extract->getInput("index")->setValueString(std::to_string(i));
+    if (!connect_expression(position, extract->getInput("in"), report_,
+                            material_, "checker coordinates"))
+      return {};
+    components[i] = {extract, {}, "float"};
+    ++report_.translated_nodes;
+  }
+  components[2] = binary(
+      "add", components[2],
+      binary("multiply", binary("min", split, binary("subtract", one, split)),
+             half));
+
+  MxExpression safe_blur = select_float(blur, zero, blur, one, "checker_blur");
+  MxExpression blend = half;
+  MxExpression count = zero;
+  for (const MxExpression &coordinate : components) {
+    MxExpression value = unary("fract", coordinate);
+    MxExpression distance =
+        binary("min", value,
+               binary("min", binary("subtract", one, value),
+                      unary("absval", binary("subtract", value, split))));
+    MxExpression ratio = binary("divide", distance, safe_blur);
+    MxExpression factor = select_float(blur, distance, ratio, one,
+                                       "checker_blend");
+    blend = binary("multiply", blend, factor);
+    count = binary("add", count,
+                   select_float(split, value, one, zero, "checker_cell"));
+    if (!blend.valid() || !count.valid())
+      return {};
+  }
+  MxExpression parity = binary(
+      "subtract", count,
+      binary("multiply", unary("floor", binary("multiply", count, half)),
+             two));
+  MxExpression signed_blend =
+      binary("multiply", binary("subtract", binary("multiply", parity, two),
+                                one),
+             blend);
+  MxExpression amount = binary("add", half, signed_blend);
+  MxExpression color = mix_expressions(color2, color1, amount, "checker_color");
+  if (!color.valid())
+    return {};
+  return mono ? translate_luminance(color) : color;
+}
+
 MxExpression ExpressionTranslator::translate_file_texture_field(
     const mdl::IExpression_direct_call *field, bool mono) {
   mi::base::Handle<const mdl::IExpression_list> field_arguments(
@@ -1180,6 +1266,9 @@ MxExpression ExpressionTranslator::translate_texture_return_field(
   if (mdl_name &&
       std::string(mdl_name).find("::base::perlin_noise_texture(") == 0)
     return translate_perlin_texture(call, mono);
+  if (mdl_name &&
+      std::string(mdl_name).find("::base::checker_texture(") == 0)
+    return translate_checker_texture(call, mono);
   if (!mdl_name || std::string(mdl_name).find("::base::file_texture(") != 0) {
     MxExpression result = with_function_body(
         call, definition.get(), [this, mono](const mdl::IExpression *body) {
@@ -1192,18 +1281,44 @@ MxExpression ExpressionTranslator::translate_texture_return_field(
     return {};
   }
 
-  if (mono &&
-      enum_name(argument(call, "mono_source").get()) != "mono_average") {
+  const std::string mono_source =
+      mono ? enum_name(argument(call, "mono_source").get()) : "";
+  if (mono && mono_source != "mono_average" && mono_source != "mono_alpha" &&
+      mono_source != "mono_luminance" && mono_source != "mono_maximum") {
     report_.warn(material_ +
-                 ": base::file_texture mono supports only mono_average; "
+                 ": base::file_texture mono source is unsupported; "
                  "the mono output was omitted.");
     return {};
   }
-  MxExpression image = translate_texture_lookup(call, true);
+  MxExpression image = translate_texture_lookup(
+      call, true, mono_source == "mono_alpha" ? "vector4" : "color3");
   MxExpression scale = translate(argument(call, "color_scale").get());
   MxExpression offset = translate(argument(call, "color_offset").get());
   if (!image.valid() || !scale.valid() || !offset.valid())
     return {};
+  if (mono_source == "mono_alpha") {
+    mx::NodePtr alpha =
+        graph_->addNode("extract", next_name("file_texture_alpha"), "float");
+    alpha->setNodeDefString("ND_extract_vector4");
+    add_node_inputs_from_definition(alpha);
+    alpha->getInput("index")->setValueString("3");
+    if (!connect_expression(image, alpha->getInput("in"), report_, material_,
+                            "file texture alpha"))
+      return {};
+    ++report_.translated_nodes;
+    MxExpression average_scale = scalarize_color(scale, "file_texture_scale");
+    MxExpression average_offset =
+        scalarize_color(offset, "file_texture_offset");
+    MxExpression scaled =
+        make_binary_expression("multiply", "float", {alpha, {}, "float"},
+                               average_scale, "file_texture_alpha_scale");
+    MxExpression result = make_binary_expression(
+        "add", "float", scaled, average_offset, "file_texture_alpha_offset");
+    report_.warn_approximation(material_ +
+                 ": base::file_texture crop, clip, animation and coordinate "
+                 "transforms may differ.");
+    return result;
+  }
   MxExpression scaled = make_binary_expression("multiply", "color3", image,
                                                scale, "file_texture_scale");
   if (!scaled.valid())
@@ -1212,10 +1327,34 @@ MxExpression ExpressionTranslator::translate_texture_return_field(
                                               "file_texture_offset");
   if (!color.valid())
     return {};
-  report_.warn(material_ +
+  report_.warn_approximation(material_ +
                ": base::file_texture crop, clip, animation and coordinate "
                "transforms may differ.");
-  return mono ? scalarize_color(color, "file_texture_average") : color;
+  if (!mono)
+    return color;
+  if (mono_source == "mono_luminance")
+    return translate_luminance(color);
+  if (mono_source == "mono_maximum") {
+    std::array<MxExpression, 3> channels;
+    for (std::size_t index = 0; index < channels.size(); ++index) {
+      mx::NodePtr extract =
+          graph_->addNode("extract", next_name("file_texture_channel"), "float");
+      extract->setNodeDefString("ND_extract_color3");
+      add_node_inputs_from_definition(extract);
+      extract->getInput("index")->setValueString(std::to_string(index));
+      if (!connect_expression(color, extract->getInput("in"), report_,
+                              material_, "file texture channel"))
+        return {};
+      channels[index] = {extract, {}, "float"};
+      ++report_.translated_nodes;
+    }
+    return make_binary_expression(
+        "max", "float",
+        make_binary_expression("max", "float", channels[0], channels[1],
+                               "file_texture_max"),
+        channels[2], "file_texture_max");
+  }
+  return scalarize_color(color, "file_texture_average");
 }
 
 } // namespace matconv::detail::mdl_translation

@@ -207,7 +207,7 @@ void package_renderable_textures(
 
 } // namespace
 
-int materialx_to_mdl(const Options &options) {
+int materialx_to_mdl(const Options &options, bool require_single) {
   const mx::FileSearchPath search_path = materialx_search_path();
   mx::DocumentPtr document = mx::createDocument();
   load_materialx_libraries(document, search_path);
@@ -233,6 +233,10 @@ int materialx_to_mdl(const Options &options) {
     throw std::runtime_error(
         "MaterialX document contains no renderable materials or node graphs.");
   }
+  if (require_single && renderables.size() != 1)
+    throw std::runtime_error(
+        "The intermediate MaterialX document contains multiple renderables; "
+        "select one MDL material with --material for the roundtrip.");
 
   const mx::TypedElementPtr selected =
       select_renderable(renderables, options.material);

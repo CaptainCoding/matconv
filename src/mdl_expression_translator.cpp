@@ -1,5 +1,8 @@
 #include "mdl_expression_translator.h"
+#include "graph_template_registry.h"
 #include "materialx_utils.h"
+
+#include <cmath>
 
 namespace matconv::detail::mdl_translation {
 
@@ -281,6 +284,38 @@ MxExpression ExpressionTranslator::translate_color_lerp(
   return {result, {}, "color3"};
 }
 
+MxExpression
+ExpressionTranslator::translate_luminance(const MxExpression &expression) {
+  if (!expression.valid() ||
+      (expression.type != "color3" && expression.type != "vector3"))
+    return {};
+  MxExpression vector = expression;
+  if (expression.type == "color3") {
+    mx::NodePtr convert =
+        graph_->addNode("convert", next_name("luminance_vector"), "vector3");
+    convert->setNodeDefString("ND_convert_color3_vector3");
+    add_node_inputs_from_definition(convert);
+    if (!connect_expression(expression, convert->getInput("in"), report_,
+                            material_, "luminance color"))
+      return {};
+    vector = {convert, {}, "vector3"};
+    ++report_.translated_nodes;
+  }
+  MxExpression coefficients = make_constant_expression(
+      "vector3", "0.212671, 0.715160, 0.072169", "luminance_coefficients");
+  mx::NodePtr dot =
+      graph_->addNode("dotproduct", next_name("luminance"), "float");
+  dot->setNodeDefString("ND_dotproduct_vector3");
+  add_node_inputs_from_definition(dot);
+  if (!connect_expression(vector, dot->getInput("in1"), report_, material_,
+                          "luminance color") ||
+      !connect_expression(coefficients, dot->getInput("in2"), report_, material_,
+                          "luminance coefficients"))
+    return {};
+  ++report_.translated_nodes;
+  return {dot, {}, "float"};
+}
+
 MxExpression ExpressionTranslator::conditional_expression(
     const MxExpression &condition, const MxExpression &yes,
     const MxExpression &no) {
@@ -328,6 +363,63 @@ MxExpression ExpressionTranslator::conditional_expression(
     return {};
   ++report_.translated_nodes;
   return {select, {}, yes.type};
+}
+
+MxExpression ExpressionTranslator::translate_struct_field(
+    const mdl::IExpression *source, const std::string &field) {
+  if (!source)
+    return {};
+  if (source->get_kind() == mdl::IExpression::EK_TEMPORARY) {
+    mi::base::Handle<const mdl::IExpression> resolved(resolve_temporary(
+        static_cast<const mdl::IExpression_temporary *>(source)->get_index()));
+    return translate_struct_field(resolved.get(), field);
+  }
+  if (function_scope_ && source->get_kind() == mdl::IExpression::EK_PARAMETER)
+    return with_bound_argument(
+        static_cast<const mdl::IExpression_parameter *>(source),
+        [this, &field](const mdl::IExpression *bound) {
+          return translate_struct_field(bound, field);
+        });
+  if (source->get_kind() == mdl::IExpression::EK_CONSTANT) {
+    mi::base::Handle<const mdl::IValue> value(
+        static_cast<const mdl::IExpression_constant *>(source)->get_value());
+    if (!value || value->get_kind() != mdl::IValue::VK_STRUCT)
+      return {};
+    mi::base::Handle<const mdl::IValue> selected(
+        static_cast<const mdl::IValue_struct *>(value.get())
+            ->get_field(field.c_str()));
+    return selected ? make_constant(selected.get(), "struct_field")
+                    : MxExpression{};
+  }
+  if (source->get_kind() != mdl::IExpression::EK_DIRECT_CALL)
+    return {};
+
+  const auto *call = static_cast<const mdl::IExpression_direct_call *>(source);
+  const char *name = call->get_definition();
+  mi::base::Handle<const mdl::IFunction_definition> definition(
+      name ? transaction_->access<mdl::IFunction_definition>(name) : nullptr);
+  if (!definition)
+    return {};
+  using S = mdl::IFunction_definition;
+  if (definition->get_semantic() == S::DS_ELEM_CONSTRUCTOR)
+    return translate(argument(call, field).get());
+  if (definition->get_semantic() == S::DS_TERNARY) {
+    MxExpression condition = translate(argument(call, "cond").get());
+    MxExpression yes =
+        translate_struct_field(argument(call, "true_exp").get(), field);
+    MxExpression no =
+        translate_struct_field(argument(call, "false_exp").get(), field);
+    if (!yes.valid() || !no.valid()) {
+      report_.warn(material_ + ": a struct field conditional branch could not "
+                               "be represented.");
+      return {};
+    }
+    return conditional_expression(condition, yes, no);
+  }
+  return with_function_body(
+      call, definition.get(), [this, &field](const mdl::IExpression *body) {
+        return translate_struct_field(body, field);
+      });
 }
 
 MxExpression ExpressionTranslator::translate_call(
@@ -407,6 +499,29 @@ MxExpression ExpressionTranslator::translate_call(
                      " source; that expression was omitted.");
       return result;
     }
+    mi::base::Handle<const mdl::IExpression_list> args(
+        expression->get_arguments());
+    mi::base::Handle<const mdl::IExpression> source(
+        args && args->get_size() == 1 ? args->get_expression(mi::Size(0))
+                                      : nullptr);
+    mi::base::Handle<const mdl::IType> source_type(
+        source ? source->get_type() : nullptr);
+    mi::base::Handle<const mdl::IType> resolved_type(
+        source_type ? source_type->skip_all_type_aliases() : nullptr);
+    mi::base::Handle<const mdl::IType_struct> structure(
+        resolved_type ? resolved_type->get_interface<mdl::IType_struct>()
+                      : nullptr);
+    const char *symbol = structure ? structure->get_symbol() : nullptr;
+    for (mi::Size i = 0; symbol && i < structure->get_size(); ++i) {
+      const char *field = structure->get_field_name(i);
+      if (!field || name.find(std::string(symbol) + "." + field + "(") != 0)
+        continue;
+      MxExpression result = translate_struct_field(source.get(), field);
+      if (!result.valid())
+        report_.warn(material_ + ": unsupported MDL struct field " + name +
+                     "; that expression was omitted.");
+      return result;
+    }
   }
   if (mdl_name &&
       std::string(mdl_name) == "::base::abbe_number_ior(float,float)") {
@@ -415,7 +530,364 @@ MxExpression ExpressionTranslator::translate_call(
     return translate(argument(expression, "ior").get());
   }
   using S = mdl::IFunction_definition;
-  if (semantic == S::DS_INTRINSIC_MATH_RADIANS) {
+  auto make_unary_node = [this](const std::string &category,
+                                const MxExpression &input,
+                                const std::string &prefix) -> MxExpression {
+    if (!input.valid())
+      return {};
+    mx::NodePtr node =
+        graph_->addNode(category, next_name(prefix), input.type);
+    add_node_inputs_from_definition(node);
+    mx::InputPtr target = node->getInput("in");
+    if (!target ||
+        !connect_expression(input, target, report_, material_, prefix))
+      return {};
+    ++report_.translated_nodes;
+    return {node, {}, input.type};
+  };
+  auto make_typed_constant = [this](const std::string &type,
+                                    const std::string &component,
+                                    const std::string &prefix) -> MxExpression {
+    std::size_t count = 0;
+    if (type == "float")
+      count = 1;
+    else if (type == "vector2")
+      count = 2;
+    else if (type == "vector3" || type == "color3")
+      count = 3;
+    else if (type == "vector4")
+      count = 4;
+    if (count == 0)
+      return {};
+    std::string value = component;
+    for (std::size_t index = 1; index < count; ++index)
+      value += ", " + component;
+    return make_constant_expression(type, value, prefix);
+  };
+  auto make_boolean_comparison =
+      [this](const std::string &category, const MxExpression &left,
+             const MxExpression &right,
+             const std::string &prefix) -> MxExpression {
+    if (!left.valid() || !right.valid() || left.type != "float" ||
+        right.type != "float")
+      return {};
+    mx::NodePtr node = graph_->addNode(category, next_name(prefix), "boolean");
+    node->setNodeDefString("ND_" + category + "_boolean");
+    add_node_inputs_from_definition(node);
+    mx::InputPtr value1 = node->getInput("value1");
+    mx::InputPtr value2 = node->getInput("value2");
+    if (!value1 || !value2) {
+      report_.warn(material_ + ": MaterialX " + category +
+                   " node has an incomplete boolean definition.");
+      return {};
+    }
+    if (!connect_expression(left, value1, report_, material_, prefix) ||
+        !connect_expression(right, value2, report_, material_, prefix))
+      return {};
+    ++report_.translated_nodes;
+    return {node, {}, "boolean"};
+  };
+
+  if (semantic == S::DS_INTRINSIC_MATH_ALL ||
+      semantic == S::DS_INTRINSIC_MATH_ANY) {
+    MxExpression value = translate(argument(expression, "a").get());
+    if (value.valid() && value.type == "boolean")
+      return value;
+  }
+  if (semantic == S::DS_INTRINSIC_MATH_MAX_VALUE ||
+      semantic == S::DS_INTRINSIC_MATH_MIN_VALUE) {
+    MxExpression value = translate(argument(expression, "a").get());
+    if (!value.valid())
+      return {};
+    if (value.type == "float")
+      return value;
+    std::size_t count = 0;
+    if (value.type == "color3" || value.type == "vector3")
+      count = 3;
+    else if (value.type == "vector2")
+      count = 2;
+    else if (value.type == "vector4")
+      count = 4;
+    if (count == 0) {
+      report_.warn(material_ +
+                   ": math::max_value/min_value require a float vector or "
+                   "color.");
+      return {};
+    }
+    auto extract_component =
+        [this](const MxExpression &source, std::size_t index,
+               const std::string &prefix) -> MxExpression {
+      mx::NodePtr node =
+          graph_->addNode("extract", next_name(prefix), "float");
+      node->setNodeDefString("ND_extract_" + source.type);
+      add_node_inputs_from_definition(node);
+      mx::InputPtr input = node->getInput("in");
+      mx::InputPtr component = node->getInput("index");
+      if (!input || !component)
+        return {};
+      component->setValueString(std::to_string(index));
+      if (!connect_expression(source, input, report_, material_, prefix))
+        return {};
+      ++report_.translated_nodes;
+      return {node, {}, "float"};
+    };
+    const bool maximum = semantic == S::DS_INTRINSIC_MATH_MAX_VALUE;
+    MxExpression result = extract_component(
+        value, 0, maximum ? "max_value_component" : "min_value_component");
+    for (std::size_t index = 1; index < count; ++index) {
+      MxExpression component = extract_component(
+          value, index,
+          maximum ? "max_value_component" : "min_value_component");
+      result = make_binary_expression(maximum ? "max" : "min", "float",
+                                      result, component,
+                                      maximum ? "max_value" : "min_value");
+    }
+    return result;
+  }
+  if (semantic == S::DS_INTRINSIC_MATH_ATAN) {
+    MxExpression value = translate(argument(expression, "a").get());
+    if (!value.valid() ||
+        (value.type != "float" && value.type != "vector2" &&
+         value.type != "vector3" && value.type != "vector4")) {
+      report_.warn(material_ + ": math::atan requires a float or float vector.");
+      return {};
+    }
+    MxExpression one = make_typed_constant(value.type, "1.0", "atan_one");
+    mx::NodePtr node =
+        graph_->addNode("atan2", next_name("atan"), value.type);
+    add_node_inputs_from_definition(node);
+    if (!one.valid() || !node->getInput("iny") || !node->getInput("inx") ||
+        !connect_expression(value, node->getInput("iny"), report_, material_,
+                            "atan input") ||
+        !connect_expression(one, node->getInput("inx"), report_, material_,
+                            "atan unit x"))
+      return {};
+    ++report_.translated_nodes;
+    return {node, {}, value.type};
+  }
+  if (semantic == S::DS_INTRINSIC_MATH_EXP2) {
+    MxExpression value = translate(argument(expression, "a").get());
+    if (!value.valid())
+      return {};
+    MxExpression two = make_typed_constant(value.type, "2.0", "exp2_base");
+    return make_binary_expression("power", value.type, two, value, "exp2");
+  }
+  if (semantic == S::DS_INTRINSIC_MATH_LOG2 ||
+      semantic == S::DS_INTRINSIC_MATH_LOG10) {
+    MxExpression value = translate(argument(expression, "a").get());
+    if (!value.valid())
+      return {};
+    const bool log2 = semantic == S::DS_INTRINSIC_MATH_LOG2;
+    const float scale = log2 ? 1.0f / std::log(2.0f)
+                             : 1.0f / std::log(10.0f);
+    MxExpression logarithm = make_unary_node("ln", value, "logarithm");
+    MxExpression factor = make_typed_constant(
+        value.type, format_float(scale), log2 ? "log2_factor" : "log10_factor");
+    return make_binary_expression("multiply", value.type, logarithm, factor,
+                                  log2 ? "log2" : "log10");
+  }
+  if (semantic == S::DS_INTRINSIC_MATH_RSQRT) {
+    MxExpression value = translate(argument(expression, "a").get());
+    if (!value.valid())
+      return {};
+    MxExpression one = make_typed_constant(value.type, "1.0", "rsqrt_one");
+    MxExpression root = make_unary_node("sqrt", value, "rsqrt_root");
+    return make_binary_expression("divide", value.type, one, root, "rsqrt");
+  }
+  if (semantic == S::DS_INTRINSIC_MATH_SINH ||
+      semantic == S::DS_INTRINSIC_MATH_COSH ||
+      semantic == S::DS_INTRINSIC_MATH_TANH) {
+    MxExpression value = translate(argument(expression, "a").get());
+    if (!value.valid() ||
+        (value.type != "float" && value.type != "vector2" &&
+         value.type != "vector3" && value.type != "vector4")) {
+      report_.warn(material_ +
+                   ": hyperbolic math requires a float or float vector.");
+      return {};
+    }
+    report_.warn_approximation(
+        material_ +
+        ": hyperbolic MDL math was expanded into MaterialX exponential nodes; "
+        "floating-point overflow may differ.");
+    if (semantic == S::DS_INTRINSIC_MATH_TANH) {
+      MxExpression absolute = make_unary_node("absval", value, "tanh_abs");
+      MxExpression minus_two =
+          make_typed_constant(value.type, "-2.0", "tanh_minus_two");
+      MxExpression exponent = make_binary_expression(
+          "multiply", value.type, absolute, minus_two, "tanh_exponent");
+      MxExpression small_exp = make_unary_node("exp", exponent, "tanh_exp");
+      MxExpression one = make_typed_constant(value.type, "1.0", "tanh_one");
+      MxExpression numerator = make_binary_expression(
+          "subtract", value.type, one, small_exp, "tanh_numerator");
+      MxExpression denominator = make_binary_expression(
+          "add", value.type, one, small_exp, "tanh_denominator");
+      MxExpression ratio = make_binary_expression(
+          "divide", value.type, numerator, denominator, "tanh_ratio");
+      MxExpression sign = make_unary_node("sign", value, "tanh_sign");
+      return make_binary_expression("multiply", value.type, sign, ratio,
+                                    "tanh");
+    }
+    MxExpression negative_one =
+        make_typed_constant(value.type, "-1.0", "hyperbolic_negative_one");
+    MxExpression negative =
+        make_binary_expression("multiply", value.type, value, negative_one,
+                               "hyperbolic_negative");
+    MxExpression positive_exp = make_unary_node("exp", value, "hyperbolic_exp");
+    MxExpression negative_exp =
+        make_unary_node("exp", negative, "hyperbolic_negative_exp");
+    MxExpression combined = make_binary_expression(
+        semantic == S::DS_INTRINSIC_MATH_SINH ? "subtract" : "add",
+        value.type, positive_exp, negative_exp, "hyperbolic_sum");
+    MxExpression half =
+        make_typed_constant(value.type, "0.5", "hyperbolic_half");
+    return make_binary_expression("multiply", value.type, combined, half,
+                                   semantic == S::DS_INTRINSIC_MATH_SINH
+                                       ? "sinh"
+                                       : "cosh");
+  }
+  if (semantic == S::DS_INTRINSIC_MATH_ROUND_AWAY_FROM_ZERO) {
+    MxExpression value = translate(argument(expression, "a").get());
+    if (!value.valid() ||
+        (value.type != "float" && value.type != "vector2" &&
+         value.type != "vector3" && value.type != "vector4")) {
+      report_.warn(material_ +
+                   ": math::round_away_from_zero requires a float or float "
+                   "vector.");
+      return {};
+    }
+    MxExpression absolute = make_unary_node("absval", value, "round_abs");
+    MxExpression half =
+        make_typed_constant(value.type, "0.5", "round_half");
+    MxExpression shifted =
+        make_binary_expression("add", value.type, absolute, half, "round_add");
+    MxExpression rounded = make_unary_node("floor", shifted, "round_floor");
+    MxExpression sign = make_unary_node("sign", value, "round_sign");
+    return make_binary_expression("multiply", value.type, rounded, sign,
+                                  "round_away");
+  }
+  if (semantic == S::DS_INTRINSIC_MATH_STEP) {
+    MxExpression edge = translate(argument(expression, "a").get());
+    MxExpression value = translate(argument(expression, "b").get());
+    if (!edge.valid() || !value.valid() || edge.type != value.type ||
+        (value.type != "float" && value.type != "vector2" &&
+         value.type != "vector3" && value.type != "vector4")) {
+      report_.warn(material_ +
+                   ": math::step requires matching float or float vector "
+                   "arguments.");
+      return {};
+    }
+    auto make_step_component =
+        [this](const MxExpression &component_edge,
+               const MxExpression &component_value,
+               const std::string &prefix) -> MxExpression {
+      mx::NodePtr node =
+          graph_->addNode("ifgreatereq", next_name(prefix), "float");
+      node->setNodeDefString("ND_ifgreatereq_float");
+      add_node_inputs_from_definition(node);
+      mx::InputPtr value1 = node->getInput("value1");
+      mx::InputPtr value2 = node->getInput("value2");
+      mx::InputPtr in1 = node->getInput("in1");
+      mx::InputPtr in2 = node->getInput("in2");
+      if (!value1 || !value2 || !in1 || !in2)
+        return {};
+      in1->setValueString("1.0");
+      in2->setValueString("0.0");
+      if (!connect_expression(component_value, value1, report_, material_,
+                              prefix) ||
+          !connect_expression(component_edge, value2, report_, material_,
+                              prefix))
+        return {};
+      ++report_.translated_nodes;
+      return {node, {}, "float"};
+    };
+    if (value.type == "float")
+      return make_step_component(edge, value, "step");
+
+    const std::size_t count =
+        static_cast<std::size_t>(value.type.back() - '0');
+    std::vector<MxExpression> results;
+    results.reserve(count);
+    for (std::size_t index = 0; index < count; ++index) {
+      auto extract_component =
+          [this, index](const MxExpression &source,
+                        const std::string &prefix) -> MxExpression {
+        mx::NodePtr node =
+            graph_->addNode("extract", next_name(prefix), "float");
+        node->setNodeDefString("ND_extract_" + source.type);
+        add_node_inputs_from_definition(node);
+        mx::InputPtr input = node->getInput("in");
+        mx::InputPtr component = node->getInput("index");
+        if (!input || !component)
+          return {};
+        component->setValueString(std::to_string(index));
+        if (!connect_expression(source, input, report_, material_, prefix))
+          return {};
+        ++report_.translated_nodes;
+        return {node, {}, "float"};
+      };
+      MxExpression edge_component = extract_component(edge, "step_edge");
+      MxExpression value_component = extract_component(value, "step_value");
+      MxExpression result = make_step_component(
+          edge_component, value_component, "step_component");
+      if (!result.valid())
+        return {};
+      results.push_back(result);
+    }
+    const std::string category = "combine" + std::to_string(count);
+    mx::NodePtr combined =
+        graph_->addNode(category, next_name("step_result"), value.type);
+    add_node_inputs_from_definition(combined);
+    for (std::size_t index = 0; index < count; ++index) {
+      mx::InputPtr input = combined->getInput("in" + std::to_string(index + 1));
+      if (!input ||
+          !connect_expression(results[index], input, report_, material_,
+                              "step result component"))
+        return {};
+    }
+    ++report_.translated_nodes;
+    return {combined, {}, value.type};
+  }
+  if (semantic == S::DS_INTRINSIC_MATH_ISNAN) {
+    MxExpression value = translate(argument(expression, "a").get());
+    MxExpression equal =
+        make_boolean_comparison("ifequal", value, value, "isnan_equal");
+    if (equal.valid())
+      return make_logical_expression("not", equal);
+    report_.warn(material_ +
+                 ": math::isnan is only supported for scalar floats.");
+    return {};
+  }
+  if (semantic == S::DS_INTRINSIC_MATH_ISFINITE) {
+    MxExpression value = translate(argument(expression, "a").get());
+    if (!value.valid() || value.type != "float") {
+      report_.warn(material_ +
+                   ": math::isfinite is only supported for scalar floats.");
+      return {};
+    }
+    constexpr const char *max_float = "3.402823466e+38";
+    MxExpression maximum =
+        make_constant_expression("float", max_float, "isfinite_max");
+    MxExpression minimum =
+        make_constant_expression("float", "-3.402823466e+38", "isfinite_min");
+    MxExpression below_max = make_boolean_comparison(
+        "ifgreatereq", maximum, value, "isfinite_upper");
+    MxExpression above_min = make_boolean_comparison(
+        "ifgreatereq", value, minimum, "isfinite_lower");
+    return make_logical_expression("and", below_max, above_min);
+  }
+  if (semantic == S::DS_INTRINSIC_MATH_LUMINANCE) {
+    mi::base::Handle<const mdl::IExpression_list> args(
+        expression->get_arguments());
+    mi::base::Handle<const mdl::IExpression> input(
+        args && args->get_size() == 1 ? args->get_expression(mi::Size(0))
+                                      : nullptr);
+    MxExpression result = translate_luminance(translate(input.get()));
+    if (!result.valid())
+      report_.warn(material_ + ": math::luminance could not be represented.");
+    return result;
+  }
+  if (semantic == S::DS_INTRINSIC_MATH_RADIANS ||
+      semantic == S::DS_INTRINSIC_MATH_DEGREES) {
     mi::base::Handle<const mdl::IExpression_list> args(
         expression->get_arguments());
     if (!args || args->get_size() != 1)
@@ -425,20 +897,50 @@ MxExpression ExpressionTranslator::translate_call(
                                        .get());
     if (!angle.valid())
       return {};
-    const std::string factor = "0.017453292519943295";
+    const bool radians = semantic == S::DS_INTRINSIC_MATH_RADIANS;
+    const std::string factor =
+        radians ? "0.017453292519943295" : "57.29577951308232";
     std::string value = factor;
     if (angle.type == "vector2" || angle.type == "vector3" ||
         angle.type == "vector4") {
       for (int i = 1; i < angle.type.back() - '0'; ++i)
         value += ", " + factor;
     } else if (angle.type != "float") {
-      report_.warn(material_ + ": math::radians argument type is unsupported.");
+      report_.warn(material_ + ": math::" +
+                   (radians ? "radians" : "degrees") +
+                   " argument type is unsupported.");
       return {};
     }
     return make_binary_expression(
         "multiply", angle.type, angle,
-        make_constant_expression(angle.type, value, "radians_factor"),
-        "radians");
+        make_constant_expression(angle.type, value,
+                                 radians ? "radians_factor" : "degrees_factor"),
+        radians ? "radians" : "degrees");
+  }
+  if (semantic == S::DS_INTRINSIC_MATH_DISTANCE) {
+    mi::base::Handle<const mdl::IExpression_list> args(
+        expression->get_arguments());
+    mi::base::Handle<const mdl::IExpression> left(
+        args && args->get_size() == 2 ? args->get_expression(mi::Size(0))
+                                      : nullptr);
+    mi::base::Handle<const mdl::IType> type(left ? left->get_type() : nullptr);
+    if (mdl_type_to_materialx(type.get()) == "float") {
+      mi::base::Handle<const mdl::IExpression> right(
+          args->get_expression(mi::Size(1)));
+      MxExpression difference =
+          make_binary_expression("subtract", "float", translate(left.get()),
+                                 translate(right.get()), "distance");
+      if (!difference.valid())
+        return {};
+      mx::NodePtr absolute =
+          graph_->addNode("absval", next_name("distance"), "float");
+      add_node_inputs_from_definition(absolute);
+      if (!connect_expression(difference, absolute->getInput("in"), report_,
+                              material_, "scalar distance"))
+        return {};
+      ++report_.translated_nodes;
+      return {absolute, {}, "float"};
+    }
   }
   if (semantic == S::DS_INTRINSIC_MATH_FMOD) {
     mi::base::Handle<const mdl::IExpression_list> args(
@@ -483,6 +985,79 @@ MxExpression ExpressionTranslator::translate_call(
   if (semantic == S::DS_ARRAY_INDEX) {
     mi::base::Handle<const mdl::IExpression> source = argument(expression, "a");
     mi::base::Handle<const mdl::IExpression> index = argument(expression, "i");
+    const mdl::IExpression *array_source = source.get();
+    mi::base::Handle<const mdl::IExpression> resolved_source;
+    if (array_source &&
+        array_source->get_kind() == mdl::IExpression::EK_TEMPORARY) {
+      resolved_source = resolve_temporary(
+          static_cast<const mdl::IExpression_temporary *>(array_source)
+              ->get_index());
+      array_source = resolved_source.get();
+    }
+    const mdl::IExpression *array_index = index.get();
+    mi::base::Handle<const mdl::IExpression> resolved_index;
+    if (array_index &&
+        array_index->get_kind() == mdl::IExpression::EK_TEMPORARY) {
+      resolved_index = resolve_temporary(
+          static_cast<const mdl::IExpression_temporary *>(array_index)
+              ->get_index());
+      array_index = resolved_index.get();
+    }
+    if (array_source &&
+        array_source->get_kind() == mdl::IExpression::EK_DIRECT_CALL &&
+        array_index &&
+        array_index->get_kind() == mdl::IExpression::EK_CONSTANT) {
+      const auto *array_call =
+          static_cast<const mdl::IExpression_direct_call *>(array_source);
+      const char *array_definition_name = array_call->get_definition();
+      mi::base::Handle<const mdl::IFunction_definition> array_definition(
+          array_definition_name
+              ? transaction_->access<mdl::IFunction_definition>(
+                    array_definition_name)
+              : nullptr);
+      mi::base::Handle<const mdl::IValue> index_value(
+          static_cast<const mdl::IExpression_constant *>(array_index)
+              ->get_value());
+      if (array_definition && index_value &&
+          index_value->get_kind() == mdl::IValue::VK_INT) {
+        const mi::Sint32 component =
+            static_cast<const mdl::IValue_int *>(index_value.get())
+                ->get_value();
+        const auto array_semantic = array_definition->get_semantic();
+        if (array_semantic == S::DS_INTRINSIC_MATH_SINCOS ||
+            array_semantic == S::DS_INTRINSIC_MATH_MODF) {
+          if (component < 0 || component > 1) {
+            report_.warn(material_ +
+                         ": math::sincos/modf array index must be 0 or 1.");
+            return {};
+          }
+          MxExpression value =
+              translate(argument(array_call, "a").get());
+          if (!value.valid() ||
+              (value.type != "float" && value.type != "vector2" &&
+               value.type != "vector3" && value.type != "vector4")) {
+            report_.warn(material_ +
+                         ": math::sincos/modf requires a float or float "
+                         "vector.");
+            return {};
+          }
+          if (array_semantic == S::DS_INTRINSIC_MATH_SINCOS)
+            return make_unary_node(component == 0 ? "sin" : "cos", value,
+                                   component == 0 ? "sincos_sin"
+                                                  : "sincos_cos");
+
+          MxExpression absolute = make_unary_node("absval", value, "modf_abs");
+          MxExpression floor = make_unary_node("floor", absolute, "modf_floor");
+          MxExpression sign = make_unary_node("sign", value, "modf_sign");
+          MxExpression integral = make_binary_expression(
+              "multiply", value.type, floor, sign, "modf_integral");
+          if (component == 1)
+            return integral;
+          return make_binary_expression("subtract", value.type, value,
+                                        integral, "modf_fractional");
+        }
+      }
+    }
     mi::base::Handle<const mdl::IType> source_type(source ? source->get_type()
                                                           : nullptr);
     const std::string type = mdl_type_to_materialx(source_type.get());
@@ -644,7 +1219,7 @@ MxExpression ExpressionTranslator::translate_call(
   }
   if (semantic == S::DS_GREATER || semantic == S::DS_LESS ||
       semantic == S::DS_GREATER_OR_EQUAL || semantic == S::DS_LESS_OR_EQUAL ||
-      semantic == S::DS_EQUAL) {
+      semantic == S::DS_EQUAL || semantic == S::DS_NOT_EQUAL) {
     mi::base::Handle<const mdl::IExpression_list> args(
         expression->get_arguments());
     if (!args || args->get_size() != 2)
@@ -659,12 +1234,13 @@ MxExpression ExpressionTranslator::translate_call(
     MxExpression rhs = translate(right.get());
     if (!lhs.valid() || !rhs.valid() || lhs.type != rhs.type ||
         (lhs.type != "float" && lhs.type != "integer" &&
-         !(semantic == S::DS_EQUAL && lhs.type == "boolean"))) {
+         !((semantic == S::DS_EQUAL || semantic == S::DS_NOT_EQUAL) &&
+           lhs.type == "boolean"))) {
       report_.warn(material_ + ": MDL comparison could not be represented.");
       return {};
     }
     const std::string category =
-        semantic == S::DS_EQUAL ? "ifequal"
+        semantic == S::DS_EQUAL || semantic == S::DS_NOT_EQUAL ? "ifequal"
         : semantic == S::DS_GREATER_OR_EQUAL || semantic == S::DS_LESS_OR_EQUAL
             ? "ifgreatereq"
             : "ifgreater";
@@ -681,6 +1257,8 @@ MxExpression ExpressionTranslator::translate_call(
                             "comparison"))
       return {};
     ++report_.translated_nodes;
+    if (semantic == S::DS_NOT_EQUAL)
+      return make_logical_expression("not", {node, {}, "boolean"});
     return {node, {}, "boolean"};
   }
   if (semantic == mdl::IFunction_definition::DS_INTRINSIC_DF_TINT)
@@ -882,7 +1460,8 @@ MxExpression ExpressionTranslator::translate_call(
       node->setNodeDefString("ND_mix_" + output_type + "_" + output_type);
   }
   if (semantic == mdl::IFunction_definition::DS_INTRINSIC_MATH_DOT ||
-      semantic == mdl::IFunction_definition::DS_INTRINSIC_MATH_LENGTH) {
+      semantic == mdl::IFunction_definition::DS_INTRINSIC_MATH_LENGTH ||
+      semantic == mdl::IFunction_definition::DS_INTRINSIC_MATH_DISTANCE) {
     mi::base::Handle<const mdl::IExpression_list> args(
         expression->get_arguments());
     mi::base::Handle<const mdl::IExpression> first(
@@ -895,7 +1474,10 @@ MxExpression ExpressionTranslator::translate_call(
       report_.warn(material_ + ": unsupported " +
                    (semantic == mdl::IFunction_definition::DS_INTRINSIC_MATH_DOT
                         ? "math::dot"
-                        : "math::length") +
+                        : semantic == mdl::IFunction_definition::
+                                          DS_INTRINSIC_MATH_DISTANCE
+                              ? "math::distance"
+                              : "math::length") +
                    " input type.");
       return {};
     }
@@ -924,6 +1506,11 @@ MxExpression ExpressionTranslator::translate_call(
     report_.warn(material_ +
                  ": MDL diffuse_edf was mapped to MaterialX uniform_edf; "
                  "emission normalization is not guaranteed equivalent.");
+  } else if (semantic == S::DS_INTRINSIC_MATH_BLACKBODY) {
+    report_.warn_approximation(
+        material_ +
+        ": MDL blackbody color was mapped to MaterialX blackbody; emitted "
+        "color values can differ between implementations.");
   }
 
   mi::base::Handle<const mdl::IExpression_list> arguments(

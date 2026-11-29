@@ -1,0 +1,39 @@
+mdl 1.7;
+
+import ::anno::*;
+import ::df::*;
+
+float unsupported_roughness(bool condition) [[ anno::noinline() ]] {
+    if (condition)
+        return 0.1;
+    return 0.7;
+}
+
+export material direct_curve_parameters(
+    float u = 0.2,
+    float v = 0.7,
+    float weight = 0.4,
+    color base_color = color(0.3, 0.5, 0.2),
+    float opacity = 0.8
+) = material(
+    surface: material_surface(scattering: df::custom_curve_layer(
+        normal_reflectivity: 0.06,
+        grazing_reflectivity: 0.8,
+        exponent: 3.0,
+        weight: weight,
+        layer: df::microfacet_ggx_smith_bsdf(roughness_u: u, roughness_v: v),
+        base: df::diffuse_reflection_bsdf(tint: base_color))),
+    geometry: material_geometry(cutout_opacity: opacity));
+
+export material direct_curve_partial(bool choose = true) = material(
+    surface: material_surface(scattering: df::custom_curve_layer(
+        normal_reflectivity: 0.04,
+        layer: df::microfacet_ggx_smith_bsdf(
+            roughness_u: choose ? 0.2 : unsupported_roughness(choose)),
+        base: df::diffuse_reflection_bsdf(tint: color(0.3)))));
+
+export material direct_curve_tinted(color tint = color(0.7)) = material(
+    surface: material_surface(scattering: df::custom_curve_layer(
+        normal_reflectivity: 0.04,
+        layer: df::microfacet_ggx_smith_bsdf(roughness_u: 0.2, tint: tint),
+        base: df::diffuse_reflection_bsdf(tint: color(0.3)))));

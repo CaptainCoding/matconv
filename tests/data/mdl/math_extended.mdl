@@ -1,0 +1,18 @@
+mdl 1.7;
+
+import ::df::*;
+import ::math::*;
+
+export material math_extended(
+    float x = 0.2,
+    float y = 0.4,
+    float3 p = float3(0.1, 0.2, 0.3),
+    float3 q = float3(0.4, 0.5, 0.6)
+) = let {
+    float r = math::asin(x) + math::distance(x, y) + math::luminance(p);
+    float g = math::acos(y) + math::distance(p, q);
+    float b = math::atan2(y, x) + math::degrees(x) * 0.01;
+} in material(
+    surface: material_surface(scattering: df::diffuse_reflection_bsdf(
+        tint: x != y ? color(r, g, b) : color(b, g, r)))
+);

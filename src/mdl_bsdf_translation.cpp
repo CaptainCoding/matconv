@@ -2,6 +2,25 @@
 
 namespace matconv::detail::mdl_translation {
 
+namespace {
+
+const char *alternate_microfacet_model(
+    mdl::IFunction_definition::Semantics semantic) {
+  using S = mdl::IFunction_definition;
+  switch (semantic) {
+  case S::DS_INTRINSIC_DF_MICROFACET_BECKMANN_SMITH_BSDF:
+    return "Beckmann Smith";
+  case S::DS_INTRINSIC_DF_MICROFACET_BECKMANN_VCAVITIES_BSDF:
+    return "Beckmann V-cavities";
+  case S::DS_INTRINSIC_DF_MICROFACET_GGX_VCAVITIES_BSDF:
+    return "GGX V-cavities";
+  default:
+    return nullptr;
+  }
+}
+
+} // namespace
+
 bool ExpressionTranslator::approximate_bsdf(
     const mdl::IExpression *expression, const mx::NodePtr &surface,
     const MxExpression &layer_weight, const MxExpression &tint_override,
@@ -62,11 +81,13 @@ bool ExpressionTranslator::approximate_bsdf(
                                         tint_override, transmission_override);
   if (semantic == S::DS_INTRINSIC_DF_DIFFUSE_REFLECTION_BSDF)
     return approximate_diffuse(call, surface, layer_weight, tint_override);
+  const char *alternate_model = alternate_microfacet_model(semantic);
   if (semantic == S::DS_INTRINSIC_DF_MICROFACET_GGX_SMITH_BSDF ||
-      semantic == S::DS_INTRINSIC_DF_SIMPLE_GLOSSY_BSDF)
+      semantic == S::DS_INTRINSIC_DF_SIMPLE_GLOSSY_BSDF || alternate_model)
     return approximate_microfacet(
         call, surface, layer_weight, tint_override, transmission_override,
-        false, semantic == S::DS_INTRINSIC_DF_SIMPLE_GLOSSY_BSDF);
+        false, semantic == S::DS_INTRINSIC_DF_SIMPLE_GLOSSY_BSDF,
+        alternate_model);
   if (semantic == S::DS_INTRINSIC_DF_SPECULAR_BSDF)
     return approximate_specular(call, surface, layer_weight, tint_override,
                                 transmission_override);
@@ -624,7 +645,7 @@ bool ExpressionTranslator::approximate_microfacet(
     const mdl::IExpression_direct_call *call, const mx::NodePtr &surface,
     const MxExpression &layer_weight, const MxExpression &tint_override,
     const MxExpression &transmission_override, bool smooth_specular,
-    bool simple_glossy) {
+    bool simple_glossy, const char *alternate_model) {
   mi::base::Handle<const mdl::IExpression> mode = argument(call, "mode");
   const std::string mode_name = enum_name(mode.get());
   if (mode_name != "scatter_reflect" && mode_name != "scatter_transmit" &&
@@ -689,7 +710,11 @@ bool ExpressionTranslator::approximate_microfacet(
         set_preview_value(surface, "transmission_extra_roughness", "0.0");
     }
   }
-  if (simple_glossy)
+  if (alternate_model)
+    report_.warn(material_ + ": MDL " + alternate_model +
+                 " was approximated with standard_surface GGX; distribution, "
+                 "masking, backscatter and multiscatter may differ.");
+  else if (simple_glossy)
     report_.warn(
         material_ +
         ": MDL simple_glossy was approximated with standard_surface GGX; "
@@ -832,10 +857,16 @@ bool ExpressionTranslator::approximate_conductor(
     const char *name = base_call->get_definition();
     mi::base::Handle<const mdl::IFunction_definition> definition(
         name ? transaction_->access<mdl::IFunction_definition>(name) : nullptr);
-    if (definition && definition->get_semantic() ==
-                          mdl::IFunction_definition::
-                              DS_INTRINSIC_DF_MICROFACET_GGX_SMITH_BSDF)
+    if (definition &&
+        (definition->get_semantic() ==
+             mdl::IFunction_definition::DS_INTRINSIC_DF_MICROFACET_GGX_SMITH_BSDF ||
+         alternate_microfacet_model(definition->get_semantic()))) {
       roughness = standard_surface_microfacet_roughness(base_call, surface);
+      if (const char *model = alternate_microfacet_model(definition->get_semantic()))
+        report_.warn(material_ + ": MDL conductor " + model +
+                     " was approximated with standard_surface GGX; "
+                     "distribution and masking may differ.");
+    }
   }
   if (!roughness.valid())
     roughness =
@@ -1010,7 +1041,8 @@ bool ExpressionTranslator::approximate_layer(
            mdl::IFunction_definition::
                DS_INTRINSIC_DF_MICROFACET_GGX_SMITH_BSDF ||
        layer_definition->get_semantic() ==
-           mdl::IFunction_definition::DS_INTRINSIC_DF_SIMPLE_GLOSSY_BSDF) &&
+           mdl::IFunction_definition::DS_INTRINSIC_DF_SIMPLE_GLOSSY_BSDF ||
+       alternate_microfacet_model(layer_definition->get_semantic())) &&
       enum_name(argument(layer_call, "mode").get()) == "scatter_reflect";
   MxExpression transmission_roughness;
   if (preserve_transmission_roughness) {

@@ -263,12 +263,20 @@ const char *math_node_category(mdl::IFunction_definition::Semantics semantic) {
     return "cos";
   case S::DS_INTRINSIC_MATH_TAN:
     return "tan";
+  case S::DS_INTRINSIC_MATH_ASIN:
+    return "asin";
+  case S::DS_INTRINSIC_MATH_ACOS:
+    return "acos";
+  case S::DS_INTRINSIC_MATH_ATAN2:
+    return "atan2";
   case S::DS_INTRINSIC_MATH_DOT:
     return "dotproduct";
   case S::DS_INTRINSIC_MATH_CROSS:
     return "crossproduct";
   case S::DS_INTRINSIC_MATH_LENGTH:
     return "magnitude";
+  case S::DS_INTRINSIC_MATH_DISTANCE:
+    return "distance";
   case S::DS_INTRINSIC_MATH_NORMALIZE:
     return "normalize";
   case S::DS_INTRINSIC_MATH_LERP:
@@ -277,6 +285,8 @@ const char *math_node_category(mdl::IFunction_definition::Semantics semantic) {
     return "sign";
   case S::DS_INTRINSIC_MATH_SMOOTHSTEP:
     return "smoothstep";
+  case S::DS_INTRINSIC_MATH_BLACKBODY:
+    return "blackbody";
   default:
     return nullptr;
   }

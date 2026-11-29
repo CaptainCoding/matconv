@@ -1,0 +1,50 @@
+mdl 1.7;
+
+import ::base::*;
+import ::df::*;
+import ::math::*;
+
+export material math_composed(
+    float x = 0.37,
+    float edge = 0.25,
+    float temperature = 5200.0,
+    float temperature2 = 6100.0,
+    float blend = 0.35,
+    float3 components = float3(-0.2, 0.6, 0.3)
+) = let {
+    float angle = math::atan(x);
+    float exponent = math::exp2(x);
+    float logarithm = math::log2(x) + math::log10(x);
+    float reciprocal_root = math::rsqrt(x);
+    float hyperbolic = math::sinh(x) + math::cosh(x) + math::tanh(x);
+    float rounded = math::round_away_from_zero(x);
+    float threshold = math::step(edge, x);
+    float finite = math::isfinite(x) ? 1.0 : 0.0;
+    float nan = math::isnan(x) ? 1.0 : 0.0;
+    float sine = math::sincos(x)[0];
+    float cosine = math::sincos(x)[1];
+    float fractional = math::modf(x)[0];
+    float integral = math::modf(x)[1];
+    float maximum = math::max_value(components);
+    float minimum = math::min_value(components);
+    float gloss = base::gloss_to_rough(x);
+    float architectural_gloss = base::architectural_gloss_to_rough(x);
+    color emitter = base::blackbody_emission(
+        temperature1: temperature,
+        temperature2: temperature2,
+        blend_value: blend
+    );
+    color direct_emitter = math::blackbody(temperature);
+    color tint = emitter * 0.00001 +
+        direct_emitter * 0.00001 +
+        color(
+            angle + exponent + logarithm + gloss,
+            reciprocal_root + hyperbolic + rounded + sine + fractional,
+            threshold + finite + nan + architectural_gloss + cosine +
+                integral + maximum + minimum
+        );
+} in material(
+    surface: material_surface(
+        scattering: df::diffuse_reflection_bsdf(tint: tint)
+    )
+);

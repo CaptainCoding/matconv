@@ -1,0 +1,26 @@
+mdl 1.7;
+
+import ::df::*;
+
+export material beckmann_reflection(float u = 0.3, float v = 0.08) =
+    material(surface: material_surface(
+        scattering: df::microfacet_beckmann_smith_bsdf(
+            roughness_u: u, roughness_v: v, tint: color(0.8, 0.6, 0.3))));
+
+export material beckmann_v_transmission(float roughness = 0.2) =
+    material(surface: material_surface(
+        scattering: df::microfacet_beckmann_vcavities_bsdf(
+            roughness_u: roughness, mode: df::scatter_transmit)),
+        ior: color(1.5));
+
+export material ggx_v_reflection(float u = 0.24, float v = 0.06) =
+    material(surface: material_surface(
+        scattering: df::microfacet_ggx_vcavities_bsdf(
+            roughness_u: u, roughness_v: v, tint: color(0.7))));
+
+export material beckmann_conductor(float u = 0.3, float v = 0.05) =
+    material(surface: material_surface(
+        scattering: df::fresnel_factor(
+            ior: color(0.3), extinction_coefficient: color(3.0),
+            base: df::microfacet_beckmann_smith_bsdf(
+                roughness_u: u, roughness_v: v))));
