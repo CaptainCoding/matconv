@@ -644,6 +644,62 @@ MxExpression ExpressionTranslator::translate_call(
     }
     return result;
   }
+
+  // Try graph template registry for composed math functions
+  if (semantic >= S::DS_INTRINSIC_MATH_ATAN && 
+      semantic <= S::DS_INTRINSIC_MATH_ROUND_AWAY_FROM_ZERO) {
+    std::string registry_key;
+    switch (semantic) {
+    case S::DS_INTRINSIC_MATH_ATAN:
+      registry_key = "math::atan";
+      break;
+    case S::DS_INTRINSIC_MATH_EXP2:
+      registry_key = "math::exp2";
+      break;
+    case S::DS_INTRINSIC_MATH_LOG2:
+      registry_key = "math::log2";
+      break;
+    case S::DS_INTRINSIC_MATH_LOG10:
+      registry_key = "math::log10";
+      break;
+    case S::DS_INTRINSIC_MATH_RSQRT:
+      registry_key = "math::rsqrt";
+      break;
+    case S::DS_INTRINSIC_MATH_SINH:
+      registry_key = "math::sinh";
+      break;
+    case S::DS_INTRINSIC_MATH_COSH:
+      registry_key = "math::cosh";
+      break;
+    case S::DS_INTRINSIC_MATH_TANH:
+      registry_key = "math::tanh";
+      break;
+    case S::DS_INTRINSIC_MATH_ROUND_AWAY_FROM_ZERO:
+      registry_key = "math::round_away_from_zero";
+      break;
+    default:
+      break;
+    }
+
+    if (!registry_key.empty()) {
+      auto &registry = GraphTemplateRegistry::instance();
+      if (registry.has(registry_key)) {
+        MxExpression value = translate(argument(expression, "a").get());
+        if (!value.valid())
+          return {};
+        auto *tmpl = registry.get(registry_key);
+        MxExpression result = tmpl->build(
+            value, graph_,
+            [this](const std::string &prefix) { return next_name(prefix); },
+            report_, material_);
+        if (result.valid()) {
+          ++report_.translated_nodes;
+          return result;
+        }
+      }
+    }
+  }
+
   if (semantic == S::DS_INTRINSIC_MATH_ATAN) {
     MxExpression value = translate(argument(expression, "a").get());
     if (!value.valid() ||
