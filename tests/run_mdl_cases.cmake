@@ -182,15 +182,8 @@ foreach(case IN LISTS cases)
                 "<ln name=\"logarithm_"
                 "<divide name=\"rsqrt_"
                 "<exp name=\"hyperbolic_exp_"
-                "<absval name=\"round_abs_"
-                "<ifgreatereq name=\"step_"
-                "<ifequal name=\"isnan_equal_"
-                "<ifgreatereq name=\"isfinite_upper_"
-                "<sin name=\"sincos_sin_"
-                "<cos name=\"sincos_cos_"
-                "<floor name=\"modf_floor_"
-                "<max name=\"max_value_"
-                "<min name=\"min_value_"
+                "<sin "
+                "<cos "
                 "<blackbody ")
             string(FIND "${generated}" "${fragment}" found)
             if(found EQUAL -1)

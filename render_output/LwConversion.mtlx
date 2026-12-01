@@ -1,0 +1,3124 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <nodegraph name="IrayPlus_ArchAndDesign_2_5_graph">
+    <input name="ThinWalled" type="boolean" value="false" />
+    <input name="ByIOR" type="boolean" value="false" />
+    <input name="RefractionIOR" type="float" value="1.39999998" />
+    <input name="MetalMaterial" type="boolean" value="false" />
+    <input name="ReflectionColour" type="color3" value="1, 1, 1" />
+    <input name="DiffuseColour" type="color3" value="0.5, 0.5, 0.5" />
+    <input name="Reflectivity" type="float" value="0.600000024" />
+    <input name="ReflectionGlossiness" type="float" value="1" />
+    <input name="Anisotropy" type="float" value="1" />
+    <input name="AnisotropyRotation" type="float" value="0" />
+    <input name="RefractionColour" type="color3" value="1, 1, 1" />
+    <input name="Transparency" type="float" value="0" />
+    <input name="Translucency" type="boolean" value="false" />
+    <input name="TranslucencyWeight" type="float" value="0.5" />
+    <input name="TranslucencyColour" type="color3" value="1, 1, 1" />
+    <input name="RefractionGlossiness" type="float" value="1" />
+    <input name="BRDF_0DegRefl" type="float" value="0.200000003" />
+    <input name="DiffuseLevel" type="float" value="1" />
+    <input name="DiffuseRoughness" type="float" value="0" />
+    <input name="BRDF_90DegRefl" type="float" value="1" />
+    <input name="BRDF_CurveShape" type="float" value="5" />
+    <input name="RefractionFalloffOn" type="boolean" value="false" />
+    <input name="RefractionFalloffDistance" type="float" value="10" />
+    <input name="RefractionFalloffColourOn" type="boolean" value="false" />
+    <input name="RefractionFalloffColour" type="color3" value="0.5, 0.5, 0.5" />
+    <standard_surface name="surface_shader" type="surfaceshader">
+      <input name="base" type="float" value="1.0" />
+      <input name="base_color" type="color3" nodename="conditional_bsdf_144" />
+      <input name="diffuse_roughness" type="float" interfacename="DiffuseRoughness" />
+      <input name="metalness" type="float" value="0" />
+      <input name="specular" type="float" nodename="conditional_bsdf_145" />
+      <input name="specular_color" type="color3" value="1, 1, 1" />
+      <input name="specular_roughness" type="float" nodename="conditional_bsdf_146" />
+      <input name="specular_IOR" type="float" nodename="material_ior_152" />
+      <input name="specular_anisotropy" type="float" nodename="conditional_bsdf_147" />
+      <input name="specular_rotation" type="float" nodename="conditional_bsdf_148" />
+      <input name="transmission" type="float" value="0.0" />
+      <input name="transmission_color" type="color3" value="1, 1, 1" />
+      <input name="transmission_depth" type="float" value="0" />
+      <input name="transmission_scatter" type="color3" value="0, 0, 0" />
+      <input name="transmission_scatter_anisotropy" type="float" value="0" />
+      <input name="transmission_dispersion" type="float" value="0" />
+      <input name="transmission_extra_roughness" type="float" nodename="conditional_bsdf_149" />
+      <input name="subsurface" type="float" value="0" />
+      <input name="subsurface_color" type="color3" value="1, 1, 1" />
+      <input name="subsurface_radius" type="color3" value="1, 1, 1" />
+      <input name="subsurface_scale" type="float" value="1" />
+      <input name="subsurface_anisotropy" type="float" value="0" />
+      <input name="sheen" type="float" value="0" />
+      <input name="sheen_color" type="color3" value="1, 1, 1" />
+      <input name="sheen_roughness" type="float" value="0.3" />
+      <input name="coat" type="float" value="0" />
+      <input name="coat_color" type="color3" value="1, 1, 1" />
+      <input name="coat_roughness" type="float" value="0.1" />
+      <input name="coat_anisotropy" type="float" value="0.0" />
+      <input name="coat_rotation" type="float" value="0.0" />
+      <input name="coat_IOR" type="float" value="1.5" />
+      <input name="coat_normal" type="vector3" nodename="surface_normal" />
+      <input name="coat_affect_color" type="float" value="0" />
+      <input name="coat_affect_roughness" type="float" value="0" />
+      <input name="thin_film_thickness" type="float" value="0" />
+      <input name="thin_film_IOR" type="float" value="1.5" />
+      <input name="emission" type="float" value="0.0" />
+      <input name="emission_color" type="color3" value="1, 1, 1" />
+      <input name="opacity" type="color3" nodename="type_conversion" />
+      <input name="thin_walled" type="boolean" interfacename="ThinWalled" />
+      <input name="normal" type="vector3" nodename="surface_normal" />
+      <input name="tangent" type="vector3" value="1.0, 0.0, 0.0" />
+    </standard_surface>
+    <normal name="surface_normal" type="vector3">
+      <input name="space" type="string" value="world" />
+    </normal>
+    <constant name="constant_2" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <constant name="constant_3" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <multiply name="color_layer_multiply_4" type="color3">
+      <input name="in1" type="color3" interfacename="DiffuseColour" />
+      <input name="in2" type="color3" interfacename="ReflectionColour" />
+    </multiply>
+    <mix name="color_layer_5" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" nodename="color_layer_multiply_4" />
+      <input name="bg" type="color3" interfacename="DiffuseColour" />
+      <input name="mix" type="float" nodename="constant_3" />
+    </mix>
+    <ifequal name="conditional_6" type="color3" nodedef="ND_ifequal_color3B">
+      <input name="value1" type="boolean" interfacename="MetalMaterial" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="color3" nodename="color_layer_5" />
+      <input name="in2" type="color3" interfacename="ReflectionColour" />
+    </ifequal>
+    <mix name="color_layer_7" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" nodename="conditional_6" />
+      <input name="bg" type="color3" nodename="constant_2" />
+      <input name="mix" type="float" interfacename="Reflectivity" />
+    </mix>
+    <constant name="layer_weight_8" type="float">
+      <input name="value" type="float" value="0.5" />
+    </constant>
+    <constant name="constant_9" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <mix name="color_layer_10" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" interfacename="RefractionColour" />
+      <input name="bg" type="color3" nodename="constant_9" />
+      <input name="mix" type="float" interfacename="Transparency" />
+    </mix>
+    <constant name="layer_weight_11" type="float">
+      <input name="value" type="float" value="0.5" />
+    </constant>
+    <constant name="constant_14" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <ifgreater name="comparison_15" type="boolean" nodedef="ND_ifgreater_boolean">
+      <input name="value1" type="float" nodename="constant_14" />
+      <input name="value2" type="float" interfacename="RefractionIOR" />
+    </ifgreater>
+    <constant name="constant_16" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <constant name="constant_17" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <combine3 name="combine3_18" type="color3">
+      <input name="in1" type="float" nodename="divide_19" />
+      <input name="in2" type="float" nodename="divide_25" />
+      <input name="in3" type="float" nodename="divide_30" />
+    </combine3>
+    <divide name="divide_19" type="float">
+      <input name="in1" type="float" nodename="subtract_20" />
+      <input name="in2" type="float" nodename="add_23" />
+    </divide>
+    <subtract name="subtract_20" type="float">
+      <input name="in1" type="float" nodename="absval_21" />
+      <input name="in2" type="float" nodename="constant_22" />
+    </subtract>
+    <absval name="absval_21" type="float">
+      <input name="in" type="float" interfacename="RefractionIOR" />
+    </absval>
+    <constant name="constant_22" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <add name="add_23" type="float">
+      <input name="in1" type="float" nodename="constant_24" />
+      <input name="in2" type="float" nodename="absval_21" />
+    </add>
+    <constant name="constant_24" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <divide name="divide_25" type="float">
+      <input name="in1" type="float" nodename="subtract_26" />
+      <input name="in2" type="float" nodename="add_28" />
+    </divide>
+    <subtract name="subtract_26" type="float">
+      <input name="in1" type="float" nodename="absval_21" />
+      <input name="in2" type="float" nodename="constant_27" />
+    </subtract>
+    <constant name="constant_27" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <add name="add_28" type="float">
+      <input name="in1" type="float" nodename="constant_29" />
+      <input name="in2" type="float" nodename="absval_21" />
+    </add>
+    <constant name="constant_29" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <divide name="divide_30" type="float">
+      <input name="in1" type="float" nodename="subtract_31" />
+      <input name="in2" type="float" nodename="add_33" />
+    </divide>
+    <subtract name="subtract_31" type="float">
+      <input name="in1" type="float" nodename="absval_21" />
+      <input name="in2" type="float" nodename="constant_32" />
+    </subtract>
+    <constant name="constant_32" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <add name="add_33" type="float">
+      <input name="in1" type="float" nodename="constant_34" />
+      <input name="in2" type="float" nodename="absval_21" />
+    </add>
+    <constant name="constant_34" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <constant name="constant_35" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <mix name="color_layer_36" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" interfacename="ReflectionColour" />
+      <input name="bg" type="color3" nodename="constant_35" />
+      <input name="mix" type="float" interfacename="Reflectivity" />
+    </mix>
+    <constant name="constant_37" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <combine3 name="combine3_38" type="color3">
+      <input name="in1" type="float" interfacename="BRDF_0DegRefl" />
+      <input name="in2" type="float" interfacename="BRDF_0DegRefl" />
+      <input name="in3" type="float" interfacename="BRDF_0DegRefl" />
+    </combine3>
+    <constant name="constant_39" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <add name="color_layer_add_40" type="color3">
+      <input name="in1" type="color3" nodename="constant_39" />
+      <input name="in2" type="color3" interfacename="DiffuseColour" />
+    </add>
+    <mix name="color_layer_41" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" nodename="color_layer_add_40" />
+      <input name="bg" type="color3" nodename="constant_39" />
+      <input name="mix" type="float" interfacename="DiffuseLevel" />
+    </mix>
+    <constant name="constant_42" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <add name="color_layer_add_43" type="color3">
+      <input name="in1" type="color3" nodename="constant_42" />
+      <input name="in2" type="color3" interfacename="DiffuseColour" />
+    </add>
+    <mix name="color_layer_44" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" nodename="color_layer_add_43" />
+      <input name="bg" type="color3" nodename="constant_42" />
+      <input name="mix" type="float" interfacename="DiffuseLevel" />
+    </mix>
+    <ifequal name="conditional_bsdf_45" type="color3" nodedef="ND_ifequal_color3B">
+      <input name="value1" type="boolean" interfacename="MetalMaterial" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="color3" nodename="color_layer_41" />
+      <input name="in2" type="color3" nodename="color_layer_44" />
+    </ifequal>
+    <multiply name="multiply_47" type="float">
+      <input name="in1" type="float" interfacename="TranslucencyWeight" />
+      <input name="in2" type="float" nodename="constant_48" />
+    </multiply>
+    <constant name="constant_48" type="float">
+      <input name="value" type="float" value="2" />
+    </constant>
+    <constant name="constant_49" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <ifequal name="conditional_50" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="Translucency" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="multiply_47" />
+      <input name="in2" type="float" nodename="constant_49" />
+    </ifequal>
+    <constant name="constant_51" type="color3">
+      <input name="value" type="color3" value="1, 1, 1" />
+    </constant>
+    <constant name="constant_52" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <ifgreatereq name="comparison_53" type="boolean" nodedef="ND_ifgreatereq_boolean">
+      <input name="value1" type="float" interfacename="RefractionGlossiness" />
+      <input name="value2" type="float" nodename="constant_52" />
+    </ifgreatereq>
+    <constant name="constant_54" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <sqrt name="sqrt_55" type="float">
+      <input name="in" type="float" nodename="multiply_56" />
+    </sqrt>
+    <multiply name="multiply_56" type="float">
+      <input name="in1" type="float" nodename="exp2_68" />
+      <input name="in2" type="float" nodename="constant_69" />
+    </multiply>
+    <subtract name="subtract_57" type="float">
+      <input name="in1" type="float" nodename="constant_58" />
+      <input name="in2" type="float" nodename="multiply_59" />
+    </subtract>
+    <constant name="constant_58" type="float">
+      <input name="value" type="float" value="-4" />
+    </constant>
+    <multiply name="multiply_59" type="float">
+      <input name="in1" type="float" interfacename="RefractionGlossiness" />
+      <input name="in2" type="float" nodename="constant_60" />
+    </multiply>
+    <constant name="constant_60" type="float">
+      <input name="value" type="float" value="14" />
+    </constant>
+    <constant name="exp2_base_61" type="float" />
+    <power name="exp2_62" type="float" />
+    <subtract name="subtract_63" type="float">
+      <input name="in1" type="float" nodename="constant_64" />
+      <input name="in2" type="float" nodename="multiply_65" />
+    </subtract>
+    <constant name="constant_64" type="float">
+      <input name="value" type="float" value="-4" />
+    </constant>
+    <multiply name="multiply_65" type="float">
+      <input name="in1" type="float" interfacename="RefractionGlossiness" />
+      <input name="in2" type="float" nodename="constant_66" />
+    </multiply>
+    <constant name="constant_66" type="float">
+      <input name="value" type="float" value="14" />
+    </constant>
+    <constant name="exp2_base_67" type="float">
+      <input name="value" type="float" value="2.0" />
+    </constant>
+    <power name="exp2_68" type="float">
+      <input name="in1" type="float" nodename="exp2_base_67" />
+      <input name="in2" type="float" nodename="subtract_63" />
+    </power>
+    <constant name="constant_69" type="float">
+      <input name="value" type="float" value="2" />
+    </constant>
+    <ifequal name="conditional_70" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" nodename="comparison_53" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="constant_54" />
+      <input name="in2" type="float" nodename="sqrt_55" />
+    </ifequal>
+    <constant name="roughness_zero_71" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <max name="roughness_nonnegative_72" type="float">
+      <input name="in1" type="float" nodename="conditional_70" />
+      <input name="in2" type="float" nodename="roughness_zero_71" />
+    </max>
+    <sqrt name="roughness_sqrt_73" type="float">
+      <input name="in" type="float" nodename="roughness_nonnegative_72" />
+    </sqrt>
+    <mix name="weighted_subtree_74" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" interfacename="TranslucencyColour" />
+      <input name="bg" type="color3" nodename="conditional_bsdf_45" />
+      <input name="mix" type="float" nodename="layer_weight_11" />
+    </mix>
+    <constant name="conditional_value_75" type="float">
+      <input name="value" type="float" value="0.2" />
+    </constant>
+    <mix name="weighted_subtree_76" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="roughness_sqrt_73" />
+      <input name="bg" type="float" nodename="conditional_value_75" />
+      <input name="mix" type="float" nodename="layer_weight_11" />
+    </mix>
+    <constant name="conditional_value_77" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <constant name="conditional_value_78" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <mix name="weighted_subtree_79" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="conditional_value_78" />
+      <input name="bg" type="float" nodename="conditional_value_77" />
+      <input name="mix" type="float" nodename="layer_weight_11" />
+    </mix>
+    <constant name="conditional_value_80" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <constant name="conditional_value_81" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <mix name="weighted_subtree_82" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="conditional_value_81" />
+      <input name="bg" type="float" nodename="conditional_value_80" />
+      <input name="mix" type="float" nodename="layer_weight_11" />
+    </mix>
+    <constant name="conditional_value_83" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <constant name="conditional_value_84" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <mix name="weighted_subtree_85" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="conditional_value_84" />
+      <input name="bg" type="float" nodename="conditional_value_83" />
+      <input name="mix" type="float" nodename="layer_weight_11" />
+    </mix>
+    <constant name="constant_86" type="color3">
+      <input name="value" type="color3" value="1, 1, 1" />
+    </constant>
+    <constant name="layer_weight_87" type="float">
+      <input name="value" type="float" value="0.5" />
+    </constant>
+    <constant name="constant_88" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <mix name="color_layer_89" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" interfacename="RefractionColour" />
+      <input name="bg" type="color3" nodename="constant_88" />
+      <input name="mix" type="float" interfacename="Transparency" />
+    </mix>
+    <constant name="layer_weight_90" type="float">
+      <input name="value" type="float" value="0.5" />
+    </constant>
+    <constant name="constant_93" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <ifgreater name="comparison_94" type="boolean" nodedef="ND_ifgreater_boolean">
+      <input name="value1" type="float" nodename="constant_93" />
+      <input name="value2" type="float" interfacename="RefractionIOR" />
+    </ifgreater>
+    <constant name="constant_95" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <constant name="constant_96" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <combine3 name="combine3_97" type="color3">
+      <input name="in1" type="float" nodename="divide_98" />
+      <input name="in2" type="float" nodename="divide_103" />
+      <input name="in3" type="float" nodename="divide_108" />
+    </combine3>
+    <divide name="divide_98" type="float">
+      <input name="in1" type="float" nodename="subtract_99" />
+      <input name="in2" type="float" nodename="add_101" />
+    </divide>
+    <subtract name="subtract_99" type="float">
+      <input name="in1" type="float" nodename="absval_21" />
+      <input name="in2" type="float" nodename="constant_100" />
+    </subtract>
+    <constant name="constant_100" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <add name="add_101" type="float">
+      <input name="in1" type="float" nodename="constant_102" />
+      <input name="in2" type="float" nodename="absval_21" />
+    </add>
+    <constant name="constant_102" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <divide name="divide_103" type="float">
+      <input name="in1" type="float" nodename="subtract_104" />
+      <input name="in2" type="float" nodename="add_106" />
+    </divide>
+    <subtract name="subtract_104" type="float">
+      <input name="in1" type="float" nodename="absval_21" />
+      <input name="in2" type="float" nodename="constant_105" />
+    </subtract>
+    <constant name="constant_105" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <add name="add_106" type="float">
+      <input name="in1" type="float" nodename="constant_107" />
+      <input name="in2" type="float" nodename="absval_21" />
+    </add>
+    <constant name="constant_107" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <divide name="divide_108" type="float">
+      <input name="in1" type="float" nodename="subtract_109" />
+      <input name="in2" type="float" nodename="add_111" />
+    </divide>
+    <subtract name="subtract_109" type="float">
+      <input name="in1" type="float" nodename="absval_21" />
+      <input name="in2" type="float" nodename="constant_110" />
+    </subtract>
+    <constant name="constant_110" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <add name="add_111" type="float">
+      <input name="in1" type="float" nodename="constant_112" />
+      <input name="in2" type="float" nodename="absval_21" />
+    </add>
+    <constant name="constant_112" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <constant name="constant_113" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <combine3 name="combine3_114" type="color3">
+      <input name="in1" type="float" interfacename="BRDF_0DegRefl" />
+      <input name="in2" type="float" interfacename="BRDF_0DegRefl" />
+      <input name="in3" type="float" interfacename="BRDF_0DegRefl" />
+    </combine3>
+    <constant name="constant_115" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <add name="color_layer_add_116" type="color3">
+      <input name="in1" type="color3" nodename="constant_115" />
+      <input name="in2" type="color3" interfacename="DiffuseColour" />
+    </add>
+    <mix name="color_layer_117" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" nodename="color_layer_add_116" />
+      <input name="bg" type="color3" nodename="constant_115" />
+      <input name="mix" type="float" interfacename="DiffuseLevel" />
+    </mix>
+    <constant name="constant_118" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <add name="color_layer_add_119" type="color3">
+      <input name="in1" type="color3" nodename="constant_118" />
+      <input name="in2" type="color3" interfacename="DiffuseColour" />
+    </add>
+    <mix name="color_layer_120" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" nodename="color_layer_add_119" />
+      <input name="bg" type="color3" nodename="constant_118" />
+      <input name="mix" type="float" interfacename="DiffuseLevel" />
+    </mix>
+    <ifequal name="conditional_bsdf_121" type="color3" nodedef="ND_ifequal_color3B">
+      <input name="value1" type="boolean" interfacename="MetalMaterial" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="color3" nodename="color_layer_117" />
+      <input name="in2" type="color3" nodename="color_layer_120" />
+    </ifequal>
+    <multiply name="multiply_123" type="float">
+      <input name="in1" type="float" interfacename="TranslucencyWeight" />
+      <input name="in2" type="float" nodename="constant_124" />
+    </multiply>
+    <constant name="constant_124" type="float">
+      <input name="value" type="float" value="2" />
+    </constant>
+    <constant name="constant_125" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <ifequal name="conditional_126" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="Translucency" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="multiply_123" />
+      <input name="in2" type="float" nodename="constant_125" />
+    </ifequal>
+    <constant name="constant_127" type="color3">
+      <input name="value" type="color3" value="1, 1, 1" />
+    </constant>
+    <constant name="roughness_zero_128" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <max name="roughness_nonnegative_129" type="float">
+      <input name="in1" type="float" nodename="conditional_70" />
+      <input name="in2" type="float" nodename="roughness_zero_128" />
+    </max>
+    <sqrt name="roughness_sqrt_130" type="float">
+      <input name="in" type="float" nodename="roughness_nonnegative_129" />
+    </sqrt>
+    <mix name="weighted_subtree_131" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" interfacename="TranslucencyColour" />
+      <input name="bg" type="color3" nodename="conditional_bsdf_121" />
+      <input name="mix" type="float" nodename="layer_weight_90" />
+    </mix>
+    <constant name="conditional_value_132" type="float">
+      <input name="value" type="float" value="0.2" />
+    </constant>
+    <mix name="weighted_subtree_133" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="roughness_sqrt_130" />
+      <input name="bg" type="float" nodename="conditional_value_132" />
+      <input name="mix" type="float" nodename="layer_weight_90" />
+    </mix>
+    <constant name="conditional_value_134" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <constant name="conditional_value_135" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <mix name="weighted_subtree_136" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="conditional_value_135" />
+      <input name="bg" type="float" nodename="conditional_value_134" />
+      <input name="mix" type="float" nodename="layer_weight_90" />
+    </mix>
+    <constant name="conditional_value_137" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <constant name="conditional_value_138" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <mix name="weighted_subtree_139" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="conditional_value_138" />
+      <input name="bg" type="float" nodename="conditional_value_137" />
+      <input name="mix" type="float" nodename="layer_weight_90" />
+    </mix>
+    <constant name="conditional_value_140" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <constant name="conditional_value_141" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <mix name="weighted_subtree_142" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="conditional_value_141" />
+      <input name="bg" type="float" nodename="conditional_value_140" />
+      <input name="mix" type="float" nodename="layer_weight_90" />
+    </mix>
+    <constant name="constant_143" type="color3">
+      <input name="value" type="color3" value="1, 1, 1" />
+    </constant>
+    <ifequal name="conditional_bsdf_144" type="color3" nodedef="ND_ifequal_color3B">
+      <input name="value1" type="boolean" interfacename="ByIOR" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="color3" nodename="weighted_subtree_74" />
+      <input name="in2" type="color3" nodename="weighted_subtree_131" />
+    </ifequal>
+    <ifequal name="conditional_bsdf_145" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="ByIOR" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="layer_weight_8" />
+      <input name="in2" type="float" nodename="layer_weight_87" />
+    </ifequal>
+    <ifequal name="conditional_bsdf_146" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="ByIOR" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="weighted_subtree_76" />
+      <input name="in2" type="float" nodename="weighted_subtree_133" />
+    </ifequal>
+    <ifequal name="conditional_bsdf_147" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="ByIOR" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="weighted_subtree_79" />
+      <input name="in2" type="float" nodename="weighted_subtree_136" />
+    </ifequal>
+    <ifequal name="conditional_bsdf_148" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="ByIOR" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="weighted_subtree_82" />
+      <input name="in2" type="float" nodename="weighted_subtree_139" />
+    </ifequal>
+    <ifequal name="conditional_bsdf_149" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="ByIOR" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="weighted_subtree_85" />
+      <input name="in2" type="float" nodename="weighted_subtree_142" />
+    </ifequal>
+    <constant name="constant_150" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <convert name="type_conversion" type="color3" nodedef="ND_convert_float_color3">
+      <input name="in" type="float" nodename="constant_150" />
+    </convert>
+    <output name="surface_output" type="surfaceshader" nodename="surface_shader" />
+    <combine3 name="combine3_151" type="color3">
+      <input name="in1" type="float" interfacename="RefractionIOR" />
+      <input name="in2" type="float" interfacename="RefractionIOR" />
+      <input name="in3" type="float" interfacename="RefractionIOR" />
+    </combine3>
+    <dotproduct name="material_ior_152" type="float" nodedef="ND_dotproduct_vector3">
+      <input name="in1" type="vector3" nodename="type_conversion_1" />
+      <input name="in2" type="vector3" value="0.333333333, 0.333333333, 0.333333333" />
+    </dotproduct>
+    <convert name="type_conversion_1" type="vector3" nodedef="ND_convert_color3_vector3">
+      <input name="in" type="color3" nodename="combine3_151" />
+    </convert>
+  </nodegraph>
+  <surfacematerial name="IrayPlus_ArchAndDesign_2_5" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodegraph="IrayPlus_ArchAndDesign_2_5_graph" output="surface_output" />
+  </surfacematerial>
+  <nodegraph name="IrayPlus_ArchAndDesign_2_3_graph">
+    <input name="ThinWalled" type="boolean" value="false" />
+    <input name="ByIOR" type="boolean" value="false" />
+    <input name="RefractionIOR" type="float" value="1.39999998" />
+    <input name="MetalMaterial" type="boolean" value="false" />
+    <input name="ReflectionColour" type="color3" value="1, 1, 1" />
+    <input name="DiffuseColour" type="color3" value="0.5, 0.5, 0.5" />
+    <input name="Reflectivity" type="float" value="0.600000024" />
+    <input name="ReflectionGlossiness" type="float" value="1" />
+    <input name="Anisotropy" type="float" value="1" />
+    <input name="AnisotropyRotation" type="float" value="0" />
+    <input name="Transparency" type="float" value="0" />
+    <input name="Translucency" type="boolean" value="false" />
+    <input name="TranslucencyWeight" type="float" value="0.5" />
+    <input name="TranslucencyColour" type="color3" value="1, 1, 1" />
+    <input name="RefractionGlossiness" type="float" value="1" />
+    <input name="RefractionColour" type="color3" value="1, 1, 1" />
+    <input name="BRDF_0DegRefl" type="float" value="0.200000003" />
+    <input name="DiffuseLevel" type="float" value="1" />
+    <input name="DiffuseRoughness" type="float" value="0" />
+    <input name="BRDF_90DegRefl" type="float" value="1" />
+    <input name="BRDF_CurveShape" type="float" value="5" />
+    <input name="RefractionFalloffOn" type="boolean" value="false" />
+    <input name="RefractionFalloffDistance" type="float" value="10" />
+    <input name="RefractionFalloffColourOn" type="boolean" value="false" />
+    <input name="RefractionFalloffColour" type="color3" value="0.5, 0.5, 0.5" />
+    <standard_surface name="surface_shader" type="surfaceshader">
+      <input name="base" type="float" value="1.0" />
+      <input name="base_color" type="color3" nodename="conditional_bsdf_140" />
+      <input name="diffuse_roughness" type="float" interfacename="DiffuseRoughness" />
+      <input name="metalness" type="float" value="0" />
+      <input name="specular" type="float" nodename="conditional_bsdf_141" />
+      <input name="specular_color" type="color3" value="1, 1, 1" />
+      <input name="specular_roughness" type="float" nodename="conditional_bsdf_142" />
+      <input name="specular_IOR" type="float" nodename="material_ior_149" />
+      <input name="specular_anisotropy" type="float" nodename="conditional_bsdf_143" />
+      <input name="specular_rotation" type="float" nodename="conditional_bsdf_144" />
+      <input name="transmission" type="float" value="0.0" />
+      <input name="transmission_color" type="color3" nodename="conditional_bsdf_145" />
+      <input name="transmission_depth" type="float" value="0" />
+      <input name="transmission_scatter" type="color3" value="0, 0, 0" />
+      <input name="transmission_scatter_anisotropy" type="float" value="0" />
+      <input name="transmission_dispersion" type="float" value="0" />
+      <input name="transmission_extra_roughness" type="float" nodename="conditional_bsdf_146" />
+      <input name="subsurface" type="float" value="0" />
+      <input name="subsurface_color" type="color3" value="1, 1, 1" />
+      <input name="subsurface_radius" type="color3" value="1, 1, 1" />
+      <input name="subsurface_scale" type="float" value="1" />
+      <input name="subsurface_anisotropy" type="float" value="0" />
+      <input name="sheen" type="float" value="0" />
+      <input name="sheen_color" type="color3" value="1, 1, 1" />
+      <input name="sheen_roughness" type="float" value="0.3" />
+      <input name="coat" type="float" value="0" />
+      <input name="coat_color" type="color3" value="1, 1, 1" />
+      <input name="coat_roughness" type="float" value="0.1" />
+      <input name="coat_anisotropy" type="float" value="0.0" />
+      <input name="coat_rotation" type="float" value="0.0" />
+      <input name="coat_IOR" type="float" value="1.5" />
+      <input name="coat_normal" type="vector3" nodename="surface_normal" />
+      <input name="coat_affect_color" type="float" value="0" />
+      <input name="coat_affect_roughness" type="float" value="0" />
+      <input name="thin_film_thickness" type="float" value="0" />
+      <input name="thin_film_IOR" type="float" value="1.5" />
+      <input name="emission" type="float" value="0.0" />
+      <input name="emission_color" type="color3" value="1, 1, 1" />
+      <input name="opacity" type="color3" nodename="type_conversion" />
+      <input name="thin_walled" type="boolean" interfacename="ThinWalled" />
+      <input name="normal" type="vector3" nodename="surface_normal" />
+      <input name="tangent" type="vector3" value="1.0, 0.0, 0.0" />
+    </standard_surface>
+    <normal name="surface_normal" type="vector3">
+      <input name="space" type="string" value="world" />
+    </normal>
+    <constant name="constant_2" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <constant name="constant_3" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <multiply name="color_layer_multiply_4" type="color3">
+      <input name="in1" type="color3" interfacename="DiffuseColour" />
+      <input name="in2" type="color3" interfacename="ReflectionColour" />
+    </multiply>
+    <mix name="color_layer_5" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" nodename="color_layer_multiply_4" />
+      <input name="bg" type="color3" interfacename="DiffuseColour" />
+      <input name="mix" type="float" nodename="constant_3" />
+    </mix>
+    <ifequal name="conditional_6" type="color3" nodedef="ND_ifequal_color3B">
+      <input name="value1" type="boolean" interfacename="MetalMaterial" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="color3" nodename="color_layer_5" />
+      <input name="in2" type="color3" interfacename="ReflectionColour" />
+    </ifequal>
+    <mix name="color_layer_7" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" nodename="conditional_6" />
+      <input name="bg" type="color3" nodename="constant_2" />
+      <input name="mix" type="float" interfacename="Reflectivity" />
+    </mix>
+    <constant name="layer_weight_8" type="float">
+      <input name="value" type="float" value="0.5" />
+    </constant>
+    <constant name="constant_11" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <ifgreater name="comparison_12" type="boolean" nodedef="ND_ifgreater_boolean">
+      <input name="value1" type="float" nodename="constant_11" />
+      <input name="value2" type="float" interfacename="RefractionIOR" />
+    </ifgreater>
+    <constant name="constant_13" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <constant name="constant_14" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <combine3 name="combine3_15" type="color3">
+      <input name="in1" type="float" nodename="divide_16" />
+      <input name="in2" type="float" nodename="divide_22" />
+      <input name="in3" type="float" nodename="divide_27" />
+    </combine3>
+    <divide name="divide_16" type="float">
+      <input name="in1" type="float" nodename="subtract_17" />
+      <input name="in2" type="float" nodename="add_20" />
+    </divide>
+    <subtract name="subtract_17" type="float">
+      <input name="in1" type="float" nodename="absval_18" />
+      <input name="in2" type="float" nodename="constant_19" />
+    </subtract>
+    <absval name="absval_18" type="float">
+      <input name="in" type="float" interfacename="RefractionIOR" />
+    </absval>
+    <constant name="constant_19" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <add name="add_20" type="float">
+      <input name="in1" type="float" nodename="constant_21" />
+      <input name="in2" type="float" nodename="absval_18" />
+    </add>
+    <constant name="constant_21" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <divide name="divide_22" type="float">
+      <input name="in1" type="float" nodename="subtract_23" />
+      <input name="in2" type="float" nodename="add_25" />
+    </divide>
+    <subtract name="subtract_23" type="float">
+      <input name="in1" type="float" nodename="absval_18" />
+      <input name="in2" type="float" nodename="constant_24" />
+    </subtract>
+    <constant name="constant_24" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <add name="add_25" type="float">
+      <input name="in1" type="float" nodename="constant_26" />
+      <input name="in2" type="float" nodename="absval_18" />
+    </add>
+    <constant name="constant_26" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <divide name="divide_27" type="float">
+      <input name="in1" type="float" nodename="subtract_28" />
+      <input name="in2" type="float" nodename="add_30" />
+    </divide>
+    <subtract name="subtract_28" type="float">
+      <input name="in1" type="float" nodename="absval_18" />
+      <input name="in2" type="float" nodename="constant_29" />
+    </subtract>
+    <constant name="constant_29" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <add name="add_30" type="float">
+      <input name="in1" type="float" nodename="constant_31" />
+      <input name="in2" type="float" nodename="absval_18" />
+    </add>
+    <constant name="constant_31" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <constant name="constant_32" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <mix name="color_layer_33" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" interfacename="ReflectionColour" />
+      <input name="bg" type="color3" nodename="constant_32" />
+      <input name="mix" type="float" interfacename="Reflectivity" />
+    </mix>
+    <constant name="constant_34" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <combine3 name="combine3_35" type="color3">
+      <input name="in1" type="float" interfacename="BRDF_0DegRefl" />
+      <input name="in2" type="float" interfacename="BRDF_0DegRefl" />
+      <input name="in3" type="float" interfacename="BRDF_0DegRefl" />
+    </combine3>
+    <constant name="constant_36" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <add name="color_layer_add_37" type="color3">
+      <input name="in1" type="color3" nodename="constant_36" />
+      <input name="in2" type="color3" interfacename="DiffuseColour" />
+    </add>
+    <mix name="color_layer_38" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" nodename="color_layer_add_37" />
+      <input name="bg" type="color3" nodename="constant_36" />
+      <input name="mix" type="float" interfacename="DiffuseLevel" />
+    </mix>
+    <constant name="constant_39" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <add name="color_layer_add_40" type="color3">
+      <input name="in1" type="color3" nodename="constant_39" />
+      <input name="in2" type="color3" interfacename="DiffuseColour" />
+    </add>
+    <mix name="color_layer_41" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" nodename="color_layer_add_40" />
+      <input name="bg" type="color3" nodename="constant_39" />
+      <input name="mix" type="float" interfacename="DiffuseLevel" />
+    </mix>
+    <ifequal name="conditional_bsdf_42" type="color3" nodedef="ND_ifequal_color3B">
+      <input name="value1" type="boolean" interfacename="MetalMaterial" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="color3" nodename="color_layer_38" />
+      <input name="in2" type="color3" nodename="color_layer_41" />
+    </ifequal>
+    <multiply name="multiply_44" type="float">
+      <input name="in1" type="float" interfacename="TranslucencyWeight" />
+      <input name="in2" type="float" nodename="constant_45" />
+    </multiply>
+    <constant name="constant_45" type="float">
+      <input name="value" type="float" value="2" />
+    </constant>
+    <constant name="constant_46" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <ifequal name="conditional_47" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="Translucency" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="multiply_44" />
+      <input name="in2" type="float" nodename="constant_46" />
+    </ifequal>
+    <constant name="constant_48" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <ifgreatereq name="comparison_49" type="boolean" nodedef="ND_ifgreatereq_boolean">
+      <input name="value1" type="float" interfacename="RefractionGlossiness" />
+      <input name="value2" type="float" nodename="constant_48" />
+    </ifgreatereq>
+    <constant name="constant_50" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <sqrt name="sqrt_51" type="float">
+      <input name="in" type="float" nodename="multiply_52" />
+    </sqrt>
+    <multiply name="multiply_52" type="float">
+      <input name="in1" type="float" nodename="exp2_64" />
+      <input name="in2" type="float" nodename="constant_65" />
+    </multiply>
+    <subtract name="subtract_53" type="float">
+      <input name="in1" type="float" nodename="constant_54" />
+      <input name="in2" type="float" nodename="multiply_55" />
+    </subtract>
+    <constant name="constant_54" type="float">
+      <input name="value" type="float" value="-4" />
+    </constant>
+    <multiply name="multiply_55" type="float">
+      <input name="in1" type="float" interfacename="RefractionGlossiness" />
+      <input name="in2" type="float" nodename="constant_56" />
+    </multiply>
+    <constant name="constant_56" type="float">
+      <input name="value" type="float" value="14" />
+    </constant>
+    <constant name="exp2_base_57" type="float" />
+    <power name="exp2_58" type="float" />
+    <subtract name="subtract_59" type="float">
+      <input name="in1" type="float" nodename="constant_60" />
+      <input name="in2" type="float" nodename="multiply_61" />
+    </subtract>
+    <constant name="constant_60" type="float">
+      <input name="value" type="float" value="-4" />
+    </constant>
+    <multiply name="multiply_61" type="float">
+      <input name="in1" type="float" interfacename="RefractionGlossiness" />
+      <input name="in2" type="float" nodename="constant_62" />
+    </multiply>
+    <constant name="constant_62" type="float">
+      <input name="value" type="float" value="14" />
+    </constant>
+    <constant name="exp2_base_63" type="float">
+      <input name="value" type="float" value="2.0" />
+    </constant>
+    <power name="exp2_64" type="float">
+      <input name="in1" type="float" nodename="exp2_base_63" />
+      <input name="in2" type="float" nodename="subtract_59" />
+    </power>
+    <constant name="constant_65" type="float">
+      <input name="value" type="float" value="2" />
+    </constant>
+    <ifequal name="conditional_66" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" nodename="comparison_49" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="constant_50" />
+      <input name="in2" type="float" nodename="sqrt_51" />
+    </ifequal>
+    <constant name="roughness_zero_67" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <max name="roughness_nonnegative_68" type="float">
+      <input name="in1" type="float" nodename="conditional_66" />
+      <input name="in2" type="float" nodename="roughness_zero_67" />
+    </max>
+    <sqrt name="roughness_sqrt_69" type="float">
+      <input name="in" type="float" nodename="roughness_nonnegative_68" />
+    </sqrt>
+    <mix name="weighted_subtree_70" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" interfacename="TranslucencyColour" />
+      <input name="bg" type="color3" nodename="conditional_bsdf_42" />
+      <input name="mix" type="float" interfacename="Transparency" />
+    </mix>
+    <constant name="conditional_value_71" type="float">
+      <input name="value" type="float" value="0.2" />
+    </constant>
+    <mix name="weighted_subtree_72" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="roughness_sqrt_69" />
+      <input name="bg" type="float" nodename="conditional_value_71" />
+      <input name="mix" type="float" interfacename="Transparency" />
+    </mix>
+    <constant name="conditional_value_73" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <constant name="conditional_value_74" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <mix name="weighted_subtree_75" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="conditional_value_74" />
+      <input name="bg" type="float" nodename="conditional_value_73" />
+      <input name="mix" type="float" interfacename="Transparency" />
+    </mix>
+    <constant name="conditional_value_76" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <constant name="conditional_value_77" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <mix name="weighted_subtree_78" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="conditional_value_77" />
+      <input name="bg" type="float" nodename="conditional_value_76" />
+      <input name="mix" type="float" interfacename="Transparency" />
+    </mix>
+    <constant name="conditional_value_79" type="color3">
+      <input name="value" type="color3" value="1, 1, 1" />
+    </constant>
+    <mix name="weighted_subtree_80" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" interfacename="RefractionColour" />
+      <input name="bg" type="color3" nodename="conditional_value_79" />
+      <input name="mix" type="float" interfacename="Transparency" />
+    </mix>
+    <constant name="conditional_value_81" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <constant name="conditional_value_82" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <mix name="weighted_subtree_83" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="conditional_value_82" />
+      <input name="bg" type="float" nodename="conditional_value_81" />
+      <input name="mix" type="float" interfacename="Transparency" />
+    </mix>
+    <constant name="constant_84" type="color3">
+      <input name="value" type="color3" value="1, 1, 1" />
+    </constant>
+    <constant name="layer_weight_85" type="float">
+      <input name="value" type="float" value="0.5" />
+    </constant>
+    <constant name="constant_88" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <ifgreater name="comparison_89" type="boolean" nodedef="ND_ifgreater_boolean">
+      <input name="value1" type="float" nodename="constant_88" />
+      <input name="value2" type="float" interfacename="RefractionIOR" />
+    </ifgreater>
+    <constant name="constant_90" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <constant name="constant_91" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <combine3 name="combine3_92" type="color3">
+      <input name="in1" type="float" nodename="divide_93" />
+      <input name="in2" type="float" nodename="divide_98" />
+      <input name="in3" type="float" nodename="divide_103" />
+    </combine3>
+    <divide name="divide_93" type="float">
+      <input name="in1" type="float" nodename="subtract_94" />
+      <input name="in2" type="float" nodename="add_96" />
+    </divide>
+    <subtract name="subtract_94" type="float">
+      <input name="in1" type="float" nodename="absval_18" />
+      <input name="in2" type="float" nodename="constant_95" />
+    </subtract>
+    <constant name="constant_95" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <add name="add_96" type="float">
+      <input name="in1" type="float" nodename="constant_97" />
+      <input name="in2" type="float" nodename="absval_18" />
+    </add>
+    <constant name="constant_97" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <divide name="divide_98" type="float">
+      <input name="in1" type="float" nodename="subtract_99" />
+      <input name="in2" type="float" nodename="add_101" />
+    </divide>
+    <subtract name="subtract_99" type="float">
+      <input name="in1" type="float" nodename="absval_18" />
+      <input name="in2" type="float" nodename="constant_100" />
+    </subtract>
+    <constant name="constant_100" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <add name="add_101" type="float">
+      <input name="in1" type="float" nodename="constant_102" />
+      <input name="in2" type="float" nodename="absval_18" />
+    </add>
+    <constant name="constant_102" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <divide name="divide_103" type="float">
+      <input name="in1" type="float" nodename="subtract_104" />
+      <input name="in2" type="float" nodename="add_106" />
+    </divide>
+    <subtract name="subtract_104" type="float">
+      <input name="in1" type="float" nodename="absval_18" />
+      <input name="in2" type="float" nodename="constant_105" />
+    </subtract>
+    <constant name="constant_105" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <add name="add_106" type="float">
+      <input name="in1" type="float" nodename="constant_107" />
+      <input name="in2" type="float" nodename="absval_18" />
+    </add>
+    <constant name="constant_107" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <constant name="constant_108" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <combine3 name="combine3_109" type="color3">
+      <input name="in1" type="float" interfacename="BRDF_0DegRefl" />
+      <input name="in2" type="float" interfacename="BRDF_0DegRefl" />
+      <input name="in3" type="float" interfacename="BRDF_0DegRefl" />
+    </combine3>
+    <constant name="constant_110" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <add name="color_layer_add_111" type="color3">
+      <input name="in1" type="color3" nodename="constant_110" />
+      <input name="in2" type="color3" interfacename="DiffuseColour" />
+    </add>
+    <mix name="color_layer_112" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" nodename="color_layer_add_111" />
+      <input name="bg" type="color3" nodename="constant_110" />
+      <input name="mix" type="float" interfacename="DiffuseLevel" />
+    </mix>
+    <constant name="constant_113" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <add name="color_layer_add_114" type="color3">
+      <input name="in1" type="color3" nodename="constant_113" />
+      <input name="in2" type="color3" interfacename="DiffuseColour" />
+    </add>
+    <mix name="color_layer_115" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" nodename="color_layer_add_114" />
+      <input name="bg" type="color3" nodename="constant_113" />
+      <input name="mix" type="float" interfacename="DiffuseLevel" />
+    </mix>
+    <ifequal name="conditional_bsdf_116" type="color3" nodedef="ND_ifequal_color3B">
+      <input name="value1" type="boolean" interfacename="MetalMaterial" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="color3" nodename="color_layer_112" />
+      <input name="in2" type="color3" nodename="color_layer_115" />
+    </ifequal>
+    <multiply name="multiply_118" type="float">
+      <input name="in1" type="float" interfacename="TranslucencyWeight" />
+      <input name="in2" type="float" nodename="constant_119" />
+    </multiply>
+    <constant name="constant_119" type="float">
+      <input name="value" type="float" value="2" />
+    </constant>
+    <constant name="constant_120" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <ifequal name="conditional_121" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="Translucency" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="multiply_118" />
+      <input name="in2" type="float" nodename="constant_120" />
+    </ifequal>
+    <constant name="roughness_zero_122" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <max name="roughness_nonnegative_123" type="float">
+      <input name="in1" type="float" nodename="conditional_66" />
+      <input name="in2" type="float" nodename="roughness_zero_122" />
+    </max>
+    <sqrt name="roughness_sqrt_124" type="float">
+      <input name="in" type="float" nodename="roughness_nonnegative_123" />
+    </sqrt>
+    <mix name="weighted_subtree_125" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" interfacename="TranslucencyColour" />
+      <input name="bg" type="color3" nodename="conditional_bsdf_116" />
+      <input name="mix" type="float" interfacename="Transparency" />
+    </mix>
+    <constant name="conditional_value_126" type="float">
+      <input name="value" type="float" value="0.2" />
+    </constant>
+    <mix name="weighted_subtree_127" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="roughness_sqrt_124" />
+      <input name="bg" type="float" nodename="conditional_value_126" />
+      <input name="mix" type="float" interfacename="Transparency" />
+    </mix>
+    <constant name="conditional_value_128" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <constant name="conditional_value_129" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <mix name="weighted_subtree_130" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="conditional_value_129" />
+      <input name="bg" type="float" nodename="conditional_value_128" />
+      <input name="mix" type="float" interfacename="Transparency" />
+    </mix>
+    <constant name="conditional_value_131" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <constant name="conditional_value_132" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <mix name="weighted_subtree_133" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="conditional_value_132" />
+      <input name="bg" type="float" nodename="conditional_value_131" />
+      <input name="mix" type="float" interfacename="Transparency" />
+    </mix>
+    <constant name="conditional_value_134" type="color3">
+      <input name="value" type="color3" value="1, 1, 1" />
+    </constant>
+    <mix name="weighted_subtree_135" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" interfacename="RefractionColour" />
+      <input name="bg" type="color3" nodename="conditional_value_134" />
+      <input name="mix" type="float" interfacename="Transparency" />
+    </mix>
+    <constant name="conditional_value_136" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <constant name="conditional_value_137" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <mix name="weighted_subtree_138" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="conditional_value_137" />
+      <input name="bg" type="float" nodename="conditional_value_136" />
+      <input name="mix" type="float" interfacename="Transparency" />
+    </mix>
+    <constant name="constant_139" type="color3">
+      <input name="value" type="color3" value="1, 1, 1" />
+    </constant>
+    <ifequal name="conditional_bsdf_140" type="color3" nodedef="ND_ifequal_color3B">
+      <input name="value1" type="boolean" interfacename="ByIOR" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="color3" nodename="weighted_subtree_70" />
+      <input name="in2" type="color3" nodename="weighted_subtree_125" />
+    </ifequal>
+    <ifequal name="conditional_bsdf_141" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="ByIOR" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="layer_weight_8" />
+      <input name="in2" type="float" nodename="layer_weight_85" />
+    </ifequal>
+    <ifequal name="conditional_bsdf_142" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="ByIOR" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="weighted_subtree_72" />
+      <input name="in2" type="float" nodename="weighted_subtree_127" />
+    </ifequal>
+    <ifequal name="conditional_bsdf_143" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="ByIOR" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="weighted_subtree_75" />
+      <input name="in2" type="float" nodename="weighted_subtree_130" />
+    </ifequal>
+    <ifequal name="conditional_bsdf_144" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="ByIOR" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="weighted_subtree_78" />
+      <input name="in2" type="float" nodename="weighted_subtree_133" />
+    </ifequal>
+    <ifequal name="conditional_bsdf_145" type="color3" nodedef="ND_ifequal_color3B">
+      <input name="value1" type="boolean" interfacename="ByIOR" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="color3" nodename="weighted_subtree_80" />
+      <input name="in2" type="color3" nodename="weighted_subtree_135" />
+    </ifequal>
+    <ifequal name="conditional_bsdf_146" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="ByIOR" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="weighted_subtree_83" />
+      <input name="in2" type="float" nodename="weighted_subtree_138" />
+    </ifequal>
+    <constant name="constant_147" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <convert name="type_conversion" type="color3" nodedef="ND_convert_float_color3">
+      <input name="in" type="float" nodename="constant_147" />
+    </convert>
+    <output name="surface_output" type="surfaceshader" nodename="surface_shader" />
+    <combine3 name="combine3_148" type="color3">
+      <input name="in1" type="float" interfacename="RefractionIOR" />
+      <input name="in2" type="float" interfacename="RefractionIOR" />
+      <input name="in3" type="float" interfacename="RefractionIOR" />
+    </combine3>
+    <dotproduct name="material_ior_149" type="float" nodedef="ND_dotproduct_vector3">
+      <input name="in1" type="vector3" nodename="type_conversion_1" />
+      <input name="in2" type="vector3" value="0.333333333, 0.333333333, 0.333333333" />
+    </dotproduct>
+    <convert name="type_conversion_1" type="vector3" nodedef="ND_convert_color3_vector3">
+      <input name="in" type="color3" nodename="combine3_148" />
+    </convert>
+  </nodegraph>
+  <surfacematerial name="IrayPlus_ArchAndDesign_2_3" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodegraph="IrayPlus_ArchAndDesign_2_3_graph" output="surface_output" />
+  </surfacematerial>
+  <nodegraph name="IrayPlus_ArchAndDesign_graph">
+    <input name="ThinWalled" type="boolean" value="false" />
+    <input name="ByIOR" type="boolean" value="false" />
+    <input name="RefractionIOR" type="float" value="1.39999998" />
+    <input name="MetalMaterial" type="boolean" value="false" />
+    <input name="ReflectionColour" type="color3" value="1, 1, 1" />
+    <input name="DiffuseColour" type="color3" value="0.5, 0.5, 0.5" />
+    <input name="Reflectivity" type="float" value="0.600000024" />
+    <input name="ReflectionGlossiness" type="float" value="1" />
+    <input name="Anisotropy" type="float" value="1" />
+    <input name="AnisotropyRotation" type="float" value="0" />
+    <input name="RefractionColour" type="color3" value="1, 1, 1" />
+    <input name="Transparency" type="float" value="0" />
+    <input name="Translucency" type="boolean" value="false" />
+    <input name="TranslucencyWeight" type="float" value="0.5" />
+    <input name="TranslucencyColour" type="color3" value="1, 1, 1" />
+    <input name="RefractionGlossiness" type="float" value="1" />
+    <input name="BRDF_0DegRefl" type="float" value="0.200000003" />
+    <input name="DiffuseLevel" type="float" value="1" />
+    <input name="DiffuseRoughness" type="float" value="0" />
+    <input name="BRDF_90DegRefl" type="float" value="1" />
+    <input name="BRDF_CurveShape" type="float" value="5" />
+    <input name="RefractionFalloffOn" type="boolean" value="false" />
+    <input name="RefractionFalloffDistance" type="float" value="10" />
+    <input name="RefractionFalloffColourOn" type="boolean" value="false" />
+    <input name="RefractionFalloffColour" type="color3" value="0.5, 0.5, 0.5" />
+    <standard_surface name="surface_shader" type="surfaceshader">
+      <input name="base" type="float" value="1.0" />
+      <input name="base_color" type="color3" nodename="conditional_bsdf_163" />
+      <input name="diffuse_roughness" type="float" interfacename="DiffuseRoughness" />
+      <input name="metalness" type="float" value="0" />
+      <input name="specular" type="float" nodename="conditional_bsdf_164" />
+      <input name="specular_color" type="color3" value="1, 1, 1" />
+      <input name="specular_roughness" type="float" nodename="conditional_bsdf_165" />
+      <input name="specular_IOR" type="float" nodename="material_ior_172" />
+      <input name="specular_anisotropy" type="float" nodename="conditional_bsdf_166" />
+      <input name="specular_rotation" type="float" nodename="conditional_bsdf_167" />
+      <input name="transmission" type="float" value="0.0" />
+      <input name="transmission_color" type="color3" nodename="conditional_bsdf_168" />
+      <input name="transmission_depth" type="float" value="0" />
+      <input name="transmission_scatter" type="color3" value="0, 0, 0" />
+      <input name="transmission_scatter_anisotropy" type="float" value="0" />
+      <input name="transmission_dispersion" type="float" value="0" />
+      <input name="transmission_extra_roughness" type="float" nodename="conditional_bsdf_169" />
+      <input name="subsurface" type="float" value="0" />
+      <input name="subsurface_color" type="color3" value="1, 1, 1" />
+      <input name="subsurface_radius" type="color3" value="1, 1, 1" />
+      <input name="subsurface_scale" type="float" value="1" />
+      <input name="subsurface_anisotropy" type="float" value="0" />
+      <input name="sheen" type="float" value="0" />
+      <input name="sheen_color" type="color3" value="1, 1, 1" />
+      <input name="sheen_roughness" type="float" value="0.3" />
+      <input name="coat" type="float" value="0" />
+      <input name="coat_color" type="color3" value="1, 1, 1" />
+      <input name="coat_roughness" type="float" value="0.1" />
+      <input name="coat_anisotropy" type="float" value="0.0" />
+      <input name="coat_rotation" type="float" value="0.0" />
+      <input name="coat_IOR" type="float" value="1.5" />
+      <input name="coat_normal" type="vector3" nodename="surface_normal" />
+      <input name="coat_affect_color" type="float" value="0" />
+      <input name="coat_affect_roughness" type="float" value="0" />
+      <input name="thin_film_thickness" type="float" value="0" />
+      <input name="thin_film_IOR" type="float" value="1.5" />
+      <input name="emission" type="float" value="0.0" />
+      <input name="emission_color" type="color3" value="1, 1, 1" />
+      <input name="opacity" type="color3" nodename="type_conversion" />
+      <input name="thin_walled" type="boolean" interfacename="ThinWalled" />
+      <input name="normal" type="vector3" nodename="surface_normal" />
+      <input name="tangent" type="vector3" value="1.0, 0.0, 0.0" />
+    </standard_surface>
+    <normal name="surface_normal" type="vector3">
+      <input name="space" type="string" value="world" />
+    </normal>
+    <constant name="constant_2" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <constant name="constant_3" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <multiply name="color_layer_multiply_4" type="color3">
+      <input name="in1" type="color3" interfacename="DiffuseColour" />
+      <input name="in2" type="color3" interfacename="ReflectionColour" />
+    </multiply>
+    <mix name="color_layer_5" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" nodename="color_layer_multiply_4" />
+      <input name="bg" type="color3" interfacename="DiffuseColour" />
+      <input name="mix" type="float" nodename="constant_3" />
+    </mix>
+    <ifequal name="conditional_6" type="color3" nodedef="ND_ifequal_color3B">
+      <input name="value1" type="boolean" interfacename="MetalMaterial" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="color3" nodename="color_layer_5" />
+      <input name="in2" type="color3" interfacename="ReflectionColour" />
+    </ifequal>
+    <mix name="color_layer_7" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" nodename="conditional_6" />
+      <input name="bg" type="color3" nodename="constant_2" />
+      <input name="mix" type="float" interfacename="Reflectivity" />
+    </mix>
+    <constant name="layer_weight_8" type="float">
+      <input name="value" type="float" value="0.5" />
+    </constant>
+    <multiply name="multiply_9" type="float">
+      <input name="in1" type="float" nodename="luminance_12" />
+      <input name="in2" type="float" interfacename="Transparency" />
+    </multiply>
+    <convert name="luminance_vector_10" type="vector3" nodedef="ND_convert_color3_vector3">
+      <input name="in" type="color3" interfacename="RefractionColour" />
+    </convert>
+    <constant name="luminance_coefficients_11" type="vector3">
+      <input name="value" type="vector3" value="0.212671, 0.715160, 0.072169" />
+    </constant>
+    <dotproduct name="luminance_12" type="float" nodedef="ND_dotproduct_vector3">
+      <input name="in1" type="vector3" nodename="luminance_vector_10" />
+      <input name="in2" type="vector3" nodename="luminance_coefficients_11" />
+    </dotproduct>
+    <constant name="constant_15" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <ifgreater name="comparison_16" type="boolean" nodedef="ND_ifgreater_boolean">
+      <input name="value1" type="float" nodename="constant_15" />
+      <input name="value2" type="float" interfacename="RefractionIOR" />
+    </ifgreater>
+    <constant name="constant_17" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <constant name="constant_18" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <combine3 name="combine3_19" type="color3">
+      <input name="in1" type="float" nodename="divide_20" />
+      <input name="in2" type="float" nodename="divide_26" />
+      <input name="in3" type="float" nodename="divide_31" />
+    </combine3>
+    <divide name="divide_20" type="float">
+      <input name="in1" type="float" nodename="subtract_21" />
+      <input name="in2" type="float" nodename="add_24" />
+    </divide>
+    <subtract name="subtract_21" type="float">
+      <input name="in1" type="float" nodename="absval_22" />
+      <input name="in2" type="float" nodename="constant_23" />
+    </subtract>
+    <absval name="absval_22" type="float">
+      <input name="in" type="float" interfacename="RefractionIOR" />
+    </absval>
+    <constant name="constant_23" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <add name="add_24" type="float">
+      <input name="in1" type="float" nodename="constant_25" />
+      <input name="in2" type="float" nodename="absval_22" />
+    </add>
+    <constant name="constant_25" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <divide name="divide_26" type="float">
+      <input name="in1" type="float" nodename="subtract_27" />
+      <input name="in2" type="float" nodename="add_29" />
+    </divide>
+    <subtract name="subtract_27" type="float">
+      <input name="in1" type="float" nodename="absval_22" />
+      <input name="in2" type="float" nodename="constant_28" />
+    </subtract>
+    <constant name="constant_28" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <add name="add_29" type="float">
+      <input name="in1" type="float" nodename="constant_30" />
+      <input name="in2" type="float" nodename="absval_22" />
+    </add>
+    <constant name="constant_30" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <divide name="divide_31" type="float">
+      <input name="in1" type="float" nodename="subtract_32" />
+      <input name="in2" type="float" nodename="add_34" />
+    </divide>
+    <subtract name="subtract_32" type="float">
+      <input name="in1" type="float" nodename="absval_22" />
+      <input name="in2" type="float" nodename="constant_33" />
+    </subtract>
+    <constant name="constant_33" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <add name="add_34" type="float">
+      <input name="in1" type="float" nodename="constant_35" />
+      <input name="in2" type="float" nodename="absval_22" />
+    </add>
+    <constant name="constant_35" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <constant name="constant_36" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <mix name="color_layer_37" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" interfacename="ReflectionColour" />
+      <input name="bg" type="color3" nodename="constant_36" />
+      <input name="mix" type="float" interfacename="Reflectivity" />
+    </mix>
+    <constant name="constant_38" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <combine3 name="combine3_39" type="color3">
+      <input name="in1" type="float" interfacename="BRDF_0DegRefl" />
+      <input name="in2" type="float" interfacename="BRDF_0DegRefl" />
+      <input name="in3" type="float" interfacename="BRDF_0DegRefl" />
+    </combine3>
+    <constant name="constant_40" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <add name="color_layer_add_41" type="color3">
+      <input name="in1" type="color3" nodename="constant_40" />
+      <input name="in2" type="color3" interfacename="DiffuseColour" />
+    </add>
+    <mix name="color_layer_42" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" nodename="color_layer_add_41" />
+      <input name="bg" type="color3" nodename="constant_40" />
+      <input name="mix" type="float" interfacename="DiffuseLevel" />
+    </mix>
+    <constant name="constant_43" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <add name="color_layer_add_44" type="color3">
+      <input name="in1" type="color3" nodename="constant_43" />
+      <input name="in2" type="color3" interfacename="DiffuseColour" />
+    </add>
+    <mix name="color_layer_45" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" nodename="color_layer_add_44" />
+      <input name="bg" type="color3" nodename="constant_43" />
+      <input name="mix" type="float" interfacename="DiffuseLevel" />
+    </mix>
+    <ifequal name="conditional_bsdf_46" type="color3" nodedef="ND_ifequal_color3B">
+      <input name="value1" type="boolean" interfacename="MetalMaterial" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="color3" nodename="color_layer_42" />
+      <input name="in2" type="color3" nodename="color_layer_45" />
+    </ifequal>
+    <multiply name="multiply_48" type="float">
+      <input name="in1" type="float" interfacename="TranslucencyWeight" />
+      <input name="in2" type="float" nodename="constant_49" />
+    </multiply>
+    <constant name="constant_49" type="float">
+      <input name="value" type="float" value="2" />
+    </constant>
+    <constant name="constant_50" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <ifequal name="conditional_51" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="Translucency" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="multiply_48" />
+      <input name="in2" type="float" nodename="constant_50" />
+    </ifequal>
+    <constant name="constant_52" type="float">
+      <input name="value" type="float" value="0.949999988" />
+    </constant>
+    <ifgreatereq name="comparison_53" type="boolean" nodedef="ND_ifgreatereq_boolean">
+      <input name="value1" type="float" nodename="constant_52" />
+      <input name="value2" type="float" interfacename="RefractionGlossiness" />
+    </ifgreatereq>
+    <divide name="divide_54" type="float">
+      <input name="in1" type="float" interfacename="RefractionGlossiness" />
+      <input name="in2" type="float" nodename="constant_55" />
+    </divide>
+    <constant name="constant_55" type="float">
+      <input name="value" type="float" value="1.75" />
+    </constant>
+    <ifequal name="conditional_56" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" nodename="comparison_53" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="divide_54" />
+      <input name="in2" type="float" interfacename="RefractionGlossiness" />
+    </ifequal>
+    <constant name="constant_57" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <ifgreatereq name="comparison_58" type="boolean" nodedef="ND_ifgreatereq_boolean">
+      <input name="value1" type="float" nodename="conditional_56" />
+      <input name="value2" type="float" nodename="constant_57" />
+    </ifgreatereq>
+    <constant name="constant_59" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <sqrt name="sqrt_60" type="float">
+      <input name="in" type="float" nodename="multiply_61" />
+    </sqrt>
+    <multiply name="multiply_61" type="float">
+      <input name="in1" type="float" nodename="exp2_83" />
+      <input name="in2" type="float" nodename="constant_84" />
+    </multiply>
+    <subtract name="subtract_62" type="float">
+      <input name="in1" type="float" nodename="constant_63" />
+      <input name="in2" type="float" nodename="multiply_64" />
+    </subtract>
+    <constant name="constant_63" type="float">
+      <input name="value" type="float" value="-4" />
+    </constant>
+    <multiply name="multiply_64" type="float">
+      <input name="in1" type="float" nodename="conditional_69" />
+      <input name="in2" type="float" nodename="constant_70" />
+    </multiply>
+    <constant name="constant_65" type="float">
+      <input name="value" type="float" value="0.949999988" />
+    </constant>
+    <ifgreatereq name="comparison_66" type="boolean" nodedef="ND_ifgreatereq_boolean">
+      <input name="value1" type="float" nodename="constant_65" />
+      <input name="value2" type="float" interfacename="RefractionGlossiness" />
+    </ifgreatereq>
+    <divide name="divide_67" type="float">
+      <input name="in1" type="float" interfacename="RefractionGlossiness" />
+      <input name="in2" type="float" nodename="constant_68" />
+    </divide>
+    <constant name="constant_68" type="float">
+      <input name="value" type="float" value="1.75" />
+    </constant>
+    <ifequal name="conditional_69" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" nodename="comparison_66" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="divide_67" />
+      <input name="in2" type="float" interfacename="RefractionGlossiness" />
+    </ifequal>
+    <constant name="constant_70" type="float">
+      <input name="value" type="float" value="14" />
+    </constant>
+    <constant name="exp2_base_71" type="float" />
+    <power name="exp2_72" type="float" />
+    <subtract name="subtract_73" type="float">
+      <input name="in1" type="float" nodename="constant_74" />
+      <input name="in2" type="float" nodename="multiply_75" />
+    </subtract>
+    <constant name="constant_74" type="float">
+      <input name="value" type="float" value="-4" />
+    </constant>
+    <multiply name="multiply_75" type="float">
+      <input name="in1" type="float" nodename="conditional_80" />
+      <input name="in2" type="float" nodename="constant_81" />
+    </multiply>
+    <constant name="constant_76" type="float">
+      <input name="value" type="float" value="0.949999988" />
+    </constant>
+    <ifgreatereq name="comparison_77" type="boolean" nodedef="ND_ifgreatereq_boolean">
+      <input name="value1" type="float" nodename="constant_76" />
+      <input name="value2" type="float" interfacename="RefractionGlossiness" />
+    </ifgreatereq>
+    <divide name="divide_78" type="float">
+      <input name="in1" type="float" interfacename="RefractionGlossiness" />
+      <input name="in2" type="float" nodename="constant_79" />
+    </divide>
+    <constant name="constant_79" type="float">
+      <input name="value" type="float" value="1.75" />
+    </constant>
+    <ifequal name="conditional_80" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" nodename="comparison_77" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="divide_78" />
+      <input name="in2" type="float" interfacename="RefractionGlossiness" />
+    </ifequal>
+    <constant name="constant_81" type="float">
+      <input name="value" type="float" value="14" />
+    </constant>
+    <constant name="exp2_base_82" type="float">
+      <input name="value" type="float" value="2.0" />
+    </constant>
+    <power name="exp2_83" type="float">
+      <input name="in1" type="float" nodename="exp2_base_82" />
+      <input name="in2" type="float" nodename="subtract_73" />
+    </power>
+    <constant name="constant_84" type="float">
+      <input name="value" type="float" value="2" />
+    </constant>
+    <ifequal name="conditional_85" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" nodename="comparison_58" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="constant_59" />
+      <input name="in2" type="float" nodename="sqrt_60" />
+    </ifequal>
+    <constant name="roughness_zero_86" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <max name="roughness_nonnegative_87" type="float">
+      <input name="in1" type="float" nodename="conditional_85" />
+      <input name="in2" type="float" nodename="roughness_zero_86" />
+    </max>
+    <sqrt name="roughness_sqrt_88" type="float">
+      <input name="in" type="float" nodename="roughness_nonnegative_87" />
+    </sqrt>
+    <mix name="weighted_subtree_89" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" interfacename="TranslucencyColour" />
+      <input name="bg" type="color3" nodename="conditional_bsdf_46" />
+      <input name="mix" type="float" nodename="multiply_9" />
+    </mix>
+    <constant name="conditional_value_90" type="float">
+      <input name="value" type="float" value="0.2" />
+    </constant>
+    <mix name="weighted_subtree_91" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="roughness_sqrt_88" />
+      <input name="bg" type="float" nodename="conditional_value_90" />
+      <input name="mix" type="float" nodename="multiply_9" />
+    </mix>
+    <constant name="conditional_value_92" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <constant name="conditional_value_93" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <mix name="weighted_subtree_94" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="conditional_value_93" />
+      <input name="bg" type="float" nodename="conditional_value_92" />
+      <input name="mix" type="float" nodename="multiply_9" />
+    </mix>
+    <constant name="conditional_value_95" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <constant name="conditional_value_96" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <mix name="weighted_subtree_97" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="conditional_value_96" />
+      <input name="bg" type="float" nodename="conditional_value_95" />
+      <input name="mix" type="float" nodename="multiply_9" />
+    </mix>
+    <constant name="conditional_value_98" type="color3">
+      <input name="value" type="color3" value="1, 1, 1" />
+    </constant>
+    <mix name="weighted_subtree_99" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" interfacename="RefractionColour" />
+      <input name="bg" type="color3" nodename="conditional_value_98" />
+      <input name="mix" type="float" nodename="multiply_9" />
+    </mix>
+    <constant name="conditional_value_100" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <constant name="conditional_value_101" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <mix name="weighted_subtree_102" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="conditional_value_101" />
+      <input name="bg" type="float" nodename="conditional_value_100" />
+      <input name="mix" type="float" nodename="multiply_9" />
+    </mix>
+    <constant name="constant_103" type="color3">
+      <input name="value" type="color3" value="1, 1, 1" />
+    </constant>
+    <constant name="layer_weight_104" type="float">
+      <input name="value" type="float" value="0.5" />
+    </constant>
+    <multiply name="multiply_105" type="float">
+      <input name="in1" type="float" nodename="luminance_108" />
+      <input name="in2" type="float" interfacename="Transparency" />
+    </multiply>
+    <convert name="luminance_vector_106" type="vector3" nodedef="ND_convert_color3_vector3">
+      <input name="in" type="color3" interfacename="RefractionColour" />
+    </convert>
+    <constant name="luminance_coefficients_107" type="vector3">
+      <input name="value" type="vector3" value="0.212671, 0.715160, 0.072169" />
+    </constant>
+    <dotproduct name="luminance_108" type="float" nodedef="ND_dotproduct_vector3">
+      <input name="in1" type="vector3" nodename="luminance_vector_106" />
+      <input name="in2" type="vector3" nodename="luminance_coefficients_107" />
+    </dotproduct>
+    <constant name="constant_111" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <ifgreater name="comparison_112" type="boolean" nodedef="ND_ifgreater_boolean">
+      <input name="value1" type="float" nodename="constant_111" />
+      <input name="value2" type="float" interfacename="RefractionIOR" />
+    </ifgreater>
+    <constant name="constant_113" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <constant name="constant_114" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <combine3 name="combine3_115" type="color3">
+      <input name="in1" type="float" nodename="divide_116" />
+      <input name="in2" type="float" nodename="divide_121" />
+      <input name="in3" type="float" nodename="divide_126" />
+    </combine3>
+    <divide name="divide_116" type="float">
+      <input name="in1" type="float" nodename="subtract_117" />
+      <input name="in2" type="float" nodename="add_119" />
+    </divide>
+    <subtract name="subtract_117" type="float">
+      <input name="in1" type="float" nodename="absval_22" />
+      <input name="in2" type="float" nodename="constant_118" />
+    </subtract>
+    <constant name="constant_118" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <add name="add_119" type="float">
+      <input name="in1" type="float" nodename="constant_120" />
+      <input name="in2" type="float" nodename="absval_22" />
+    </add>
+    <constant name="constant_120" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <divide name="divide_121" type="float">
+      <input name="in1" type="float" nodename="subtract_122" />
+      <input name="in2" type="float" nodename="add_124" />
+    </divide>
+    <subtract name="subtract_122" type="float">
+      <input name="in1" type="float" nodename="absval_22" />
+      <input name="in2" type="float" nodename="constant_123" />
+    </subtract>
+    <constant name="constant_123" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <add name="add_124" type="float">
+      <input name="in1" type="float" nodename="constant_125" />
+      <input name="in2" type="float" nodename="absval_22" />
+    </add>
+    <constant name="constant_125" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <divide name="divide_126" type="float">
+      <input name="in1" type="float" nodename="subtract_127" />
+      <input name="in2" type="float" nodename="add_129" />
+    </divide>
+    <subtract name="subtract_127" type="float">
+      <input name="in1" type="float" nodename="absval_22" />
+      <input name="in2" type="float" nodename="constant_128" />
+    </subtract>
+    <constant name="constant_128" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <add name="add_129" type="float">
+      <input name="in1" type="float" nodename="constant_130" />
+      <input name="in2" type="float" nodename="absval_22" />
+    </add>
+    <constant name="constant_130" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <constant name="constant_131" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <combine3 name="combine3_132" type="color3">
+      <input name="in1" type="float" interfacename="BRDF_0DegRefl" />
+      <input name="in2" type="float" interfacename="BRDF_0DegRefl" />
+      <input name="in3" type="float" interfacename="BRDF_0DegRefl" />
+    </combine3>
+    <constant name="constant_133" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <add name="color_layer_add_134" type="color3">
+      <input name="in1" type="color3" nodename="constant_133" />
+      <input name="in2" type="color3" interfacename="DiffuseColour" />
+    </add>
+    <mix name="color_layer_135" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" nodename="color_layer_add_134" />
+      <input name="bg" type="color3" nodename="constant_133" />
+      <input name="mix" type="float" interfacename="DiffuseLevel" />
+    </mix>
+    <constant name="constant_136" type="color3">
+      <input name="value" type="color3" value="0, 0, 0" />
+    </constant>
+    <add name="color_layer_add_137" type="color3">
+      <input name="in1" type="color3" nodename="constant_136" />
+      <input name="in2" type="color3" interfacename="DiffuseColour" />
+    </add>
+    <mix name="color_layer_138" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" nodename="color_layer_add_137" />
+      <input name="bg" type="color3" nodename="constant_136" />
+      <input name="mix" type="float" interfacename="DiffuseLevel" />
+    </mix>
+    <ifequal name="conditional_bsdf_139" type="color3" nodedef="ND_ifequal_color3B">
+      <input name="value1" type="boolean" interfacename="MetalMaterial" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="color3" nodename="color_layer_135" />
+      <input name="in2" type="color3" nodename="color_layer_138" />
+    </ifequal>
+    <multiply name="multiply_141" type="float">
+      <input name="in1" type="float" interfacename="TranslucencyWeight" />
+      <input name="in2" type="float" nodename="constant_142" />
+    </multiply>
+    <constant name="constant_142" type="float">
+      <input name="value" type="float" value="2" />
+    </constant>
+    <constant name="constant_143" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <ifequal name="conditional_144" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="Translucency" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="multiply_141" />
+      <input name="in2" type="float" nodename="constant_143" />
+    </ifequal>
+    <constant name="roughness_zero_145" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <max name="roughness_nonnegative_146" type="float">
+      <input name="in1" type="float" nodename="conditional_85" />
+      <input name="in2" type="float" nodename="roughness_zero_145" />
+    </max>
+    <sqrt name="roughness_sqrt_147" type="float">
+      <input name="in" type="float" nodename="roughness_nonnegative_146" />
+    </sqrt>
+    <mix name="weighted_subtree_148" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" interfacename="TranslucencyColour" />
+      <input name="bg" type="color3" nodename="conditional_bsdf_139" />
+      <input name="mix" type="float" nodename="multiply_105" />
+    </mix>
+    <constant name="conditional_value_149" type="float">
+      <input name="value" type="float" value="0.2" />
+    </constant>
+    <mix name="weighted_subtree_150" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="roughness_sqrt_147" />
+      <input name="bg" type="float" nodename="conditional_value_149" />
+      <input name="mix" type="float" nodename="multiply_105" />
+    </mix>
+    <constant name="conditional_value_151" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <constant name="conditional_value_152" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <mix name="weighted_subtree_153" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="conditional_value_152" />
+      <input name="bg" type="float" nodename="conditional_value_151" />
+      <input name="mix" type="float" nodename="multiply_105" />
+    </mix>
+    <constant name="conditional_value_154" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <constant name="conditional_value_155" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <mix name="weighted_subtree_156" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="conditional_value_155" />
+      <input name="bg" type="float" nodename="conditional_value_154" />
+      <input name="mix" type="float" nodename="multiply_105" />
+    </mix>
+    <constant name="conditional_value_157" type="color3">
+      <input name="value" type="color3" value="1, 1, 1" />
+    </constant>
+    <mix name="weighted_subtree_158" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" interfacename="RefractionColour" />
+      <input name="bg" type="color3" nodename="conditional_value_157" />
+      <input name="mix" type="float" nodename="multiply_105" />
+    </mix>
+    <constant name="conditional_value_159" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <constant name="conditional_value_160" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <mix name="weighted_subtree_161" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="conditional_value_160" />
+      <input name="bg" type="float" nodename="conditional_value_159" />
+      <input name="mix" type="float" nodename="multiply_105" />
+    </mix>
+    <constant name="constant_162" type="color3">
+      <input name="value" type="color3" value="1, 1, 1" />
+    </constant>
+    <ifequal name="conditional_bsdf_163" type="color3" nodedef="ND_ifequal_color3B">
+      <input name="value1" type="boolean" interfacename="ByIOR" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="color3" nodename="weighted_subtree_89" />
+      <input name="in2" type="color3" nodename="weighted_subtree_148" />
+    </ifequal>
+    <ifequal name="conditional_bsdf_164" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="ByIOR" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="layer_weight_8" />
+      <input name="in2" type="float" nodename="layer_weight_104" />
+    </ifequal>
+    <ifequal name="conditional_bsdf_165" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="ByIOR" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="weighted_subtree_91" />
+      <input name="in2" type="float" nodename="weighted_subtree_150" />
+    </ifequal>
+    <ifequal name="conditional_bsdf_166" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="ByIOR" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="weighted_subtree_94" />
+      <input name="in2" type="float" nodename="weighted_subtree_153" />
+    </ifequal>
+    <ifequal name="conditional_bsdf_167" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="ByIOR" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="weighted_subtree_97" />
+      <input name="in2" type="float" nodename="weighted_subtree_156" />
+    </ifequal>
+    <ifequal name="conditional_bsdf_168" type="color3" nodedef="ND_ifequal_color3B">
+      <input name="value1" type="boolean" interfacename="ByIOR" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="color3" nodename="weighted_subtree_99" />
+      <input name="in2" type="color3" nodename="weighted_subtree_158" />
+    </ifequal>
+    <ifequal name="conditional_bsdf_169" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="ByIOR" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="weighted_subtree_102" />
+      <input name="in2" type="float" nodename="weighted_subtree_161" />
+    </ifequal>
+    <constant name="constant_170" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <convert name="type_conversion" type="color3" nodedef="ND_convert_float_color3">
+      <input name="in" type="float" nodename="constant_170" />
+    </convert>
+    <output name="surface_output" type="surfaceshader" nodename="surface_shader" />
+    <combine3 name="combine3_171" type="color3">
+      <input name="in1" type="float" interfacename="RefractionIOR" />
+      <input name="in2" type="float" interfacename="RefractionIOR" />
+      <input name="in3" type="float" interfacename="RefractionIOR" />
+    </combine3>
+    <dotproduct name="material_ior_172" type="float" nodedef="ND_dotproduct_vector3">
+      <input name="in1" type="vector3" nodename="type_conversion_1" />
+      <input name="in2" type="vector3" value="0.333333333, 0.333333333, 0.333333333" />
+    </dotproduct>
+    <convert name="type_conversion_1" type="vector3" nodedef="ND_convert_color3_vector3">
+      <input name="in" type="color3" nodename="combine3_171" />
+    </convert>
+  </nodegraph>
+  <surfacematerial name="IrayPlus_ArchAndDesign" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodegraph="IrayPlus_ArchAndDesign_graph" output="surface_output" />
+  </surfacematerial>
+  <nodegraph name="IrayPlus_MetallicPaint_graph">
+    <input name="FlakeWeight" type="float" value="1" />
+    <input name="UnitConversion" type="float" value="0.100000001" />
+    <input name="FlakeScale" type="float" value="1.5" />
+    <input name="FlakeDensity" type="float" value="0.699999988" />
+    <input name="FlakeColour" type="color3" value="1, 1, 1" />
+    <input name="ReflBaseWeight" type="float" value="0.5" />
+    <input name="ReflEdgeWeight" type="float" value="1" />
+    <input name="ReflColour" type="color3" value="0.800000012, 0.800000012, 0.800000012" />
+    <input name="LightFacingBias" type="float" value="0.100000001" />
+    <input name="LightFacingWeight" type="float" value="1" />
+    <input name="Roughness" type="float" value="0.150000006" />
+    <input name="LightFacingColour" type="color3" value="0, 0, 1" />
+    <input name="EdgeWeight" type="float" value="1" />
+    <input name="EdgeBias" type="float" value="10" />
+    <input name="EdgeColour" type="color3" value="0, 0, 0" />
+    <input name="BaseColour" type="color3" value="1, 0, 0" />
+    <standard_surface name="surface_shader" type="surfaceshader">
+      <input name="base" type="float" value="1.0" />
+      <input name="base_color" type="color3" value="0.18, 0.18, 0.18" />
+      <input name="diffuse_roughness" type="float" value="0" />
+      <input name="metalness" type="float" value="0" />
+      <input name="specular" type="float" nodename="layer_weight_0" />
+      <input name="specular_color" type="color3" interfacename="FlakeColour" />
+      <input name="specular_roughness" type="float" nodename="roughness_sqrt_12" />
+      <input name="specular_IOR" type="float" value="1.5" />
+      <input name="specular_anisotropy" type="float" value="0.0" />
+      <input name="specular_rotation" type="float" value="0.0" />
+      <input name="transmission" type="float" value="0.0" />
+      <input name="transmission_color" type="color3" value="1, 1, 1" />
+      <input name="transmission_depth" type="float" value="0" />
+      <input name="transmission_scatter" type="color3" value="0, 0, 0" />
+      <input name="transmission_scatter_anisotropy" type="float" value="0" />
+      <input name="transmission_dispersion" type="float" value="0" />
+      <input name="transmission_extra_roughness" type="float" value="0" />
+      <input name="subsurface" type="float" value="0" />
+      <input name="subsurface_color" type="color3" value="1, 1, 1" />
+      <input name="subsurface_radius" type="color3" value="1, 1, 1" />
+      <input name="subsurface_scale" type="float" value="1" />
+      <input name="subsurface_anisotropy" type="float" value="0" />
+      <input name="sheen" type="float" value="0" />
+      <input name="sheen_color" type="color3" value="1, 1, 1" />
+      <input name="sheen_roughness" type="float" value="0.3" />
+      <input name="coat" type="float" interfacename="ReflBaseWeight" />
+      <input name="coat_color" type="color3" interfacename="ReflColour" />
+      <input name="coat_roughness" type="float" value="0.0" />
+      <input name="coat_anisotropy" type="float" value="0.0" />
+      <input name="coat_rotation" type="float" value="0.0" />
+      <input name="coat_IOR" type="float" value="1.5" />
+      <input name="coat_normal" type="vector3" nodename="surface_normal" />
+      <input name="coat_affect_color" type="float" value="0" />
+      <input name="coat_affect_roughness" type="float" value="0" />
+      <input name="thin_film_thickness" type="float" value="0" />
+      <input name="thin_film_IOR" type="float" value="1.5" />
+      <input name="emission" type="float" value="0.0" />
+      <input name="emission_color" type="color3" value="1, 1, 1" />
+      <input name="opacity" type="color3" nodename="type_conversion" />
+      <input name="thin_walled" type="boolean" value="false" />
+      <input name="normal" type="vector3" nodename="surface_normal" />
+      <input name="tangent" type="vector3" value="1.0, 0.0, 0.0" />
+    </standard_surface>
+    <normal name="surface_normal" type="vector3">
+      <input name="space" type="string" value="world" />
+    </normal>
+    <constant name="layer_weight_0" type="float">
+      <input name="value" type="float" value="0.5" />
+    </constant>
+    <constant name="constant_1" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <constant name="roughness_zero_2" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <max name="roughness_nonnegative_3" type="float">
+      <input name="in1" type="float" interfacename="Roughness" />
+      <input name="in2" type="float" nodename="roughness_zero_2" />
+    </max>
+    <sqrt name="roughness_sqrt_4" type="float">
+      <input name="in" type="float" nodename="roughness_nonnegative_3" />
+    </sqrt>
+    <constant name="roughness_zero_5" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <max name="roughness_nonnegative_6" type="float">
+      <input name="in1" type="float" interfacename="Roughness" />
+      <input name="in2" type="float" nodename="roughness_zero_5" />
+    </max>
+    <sqrt name="roughness_sqrt_7" type="float">
+      <input name="in" type="float" nodename="roughness_nonnegative_6" />
+    </sqrt>
+    <constant name="constant_8" type="float">
+      <input name="value" type="float" value="0.300000012" />
+    </constant>
+    <constant name="constant_9" type="float">
+      <input name="value" type="float" value="0.300000012" />
+    </constant>
+    <constant name="roughness_zero_10" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <max name="roughness_nonnegative_11" type="float">
+      <input name="in1" type="float" nodename="constant_8" />
+      <input name="in2" type="float" nodename="roughness_zero_10" />
+    </max>
+    <sqrt name="roughness_sqrt_12" type="float">
+      <input name="in" type="float" nodename="roughness_nonnegative_11" />
+    </sqrt>
+    <constant name="constant_13" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <convert name="type_conversion" type="color3" nodedef="ND_convert_float_color3">
+      <input name="in" type="float" nodename="constant_13" />
+    </convert>
+    <output name="surface_output" type="surfaceshader" nodename="surface_shader" />
+  </nodegraph>
+  <surfacematerial name="IrayPlus_MetallicPaint" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodegraph="IrayPlus_MetallicPaint_graph" output="surface_output" />
+  </surfacematerial>
+  <nodegraph name="IrayPlus_FastSSS_graph">
+    <input name="IOR" type="float" value="1.29999995" />
+    <input name="Shininess" type="float" value="0.330000013" />
+    <input name="SpecularColour" type="color3" value="0.75, 0.75, 0.75" />
+    <input name="UnscatteredDiffuseWeight" type="float" value="0.100000001" />
+    <input name="FrontSubsurfaceColour" type="color3" value="0.75, 0.600000024, 0.200000003" />
+    <input name="FrontSubsurfaceWeight" type="float" value="0.5" />
+    <input name="BackSubsurfaceColour" type="color3" value="0.75, 0.600000024, 0.200000003" />
+    <input name="BackSubsurfaceWeight" type="float" value="0.5" />
+    <input name="UnscatteredDiffuseColour" type="color3" value="0.800000012, 0.800000012, 0.800000012" />
+    <input name="OverallDiffuseColoration" type="color3" value="1, 1, 1" />
+    <input name="ScatterBias" type="float" value="0.319999993" />
+    <input name="SubsurfaceScatterRadius" type="float" value="0.330000013" />
+    <standard_surface name="surface_shader" type="surfaceshader">
+      <input name="base" type="float" interfacename="UnscatteredDiffuseWeight" />
+      <input name="base_color" type="color3" value="0.18, 0.18, 0.18" />
+      <input name="diffuse_roughness" type="float" nodename="constant_5" />
+      <input name="metalness" type="float" value="0" />
+      <input name="specular" type="float" nodename="constant_0" />
+      <input name="specular_color" type="color3" interfacename="SpecularColour" />
+      <input name="specular_roughness" type="float" nodename="roughness_sqrt_8" />
+      <input name="specular_IOR" type="float" nodename="material_ior_11" />
+      <input name="specular_anisotropy" type="float" value="0.0" />
+      <input name="specular_rotation" type="float" value="0.0" />
+      <input name="transmission" type="float" value="0.0" />
+      <input name="transmission_color" type="color3" value="1, 1, 1" />
+      <input name="transmission_depth" type="float" value="0" />
+      <input name="transmission_scatter" type="color3" value="0, 0, 0" />
+      <input name="transmission_scatter_anisotropy" type="float" value="0" />
+      <input name="transmission_dispersion" type="float" value="0" />
+      <input name="transmission_extra_roughness" type="float" value="0" />
+      <input name="subsurface" type="float" value="0" />
+      <input name="subsurface_color" type="color3" value="1, 1, 1" />
+      <input name="subsurface_radius" type="color3" value="1, 1, 1" />
+      <input name="subsurface_scale" type="float" value="1" />
+      <input name="subsurface_anisotropy" type="float" value="0" />
+      <input name="sheen" type="float" value="0" />
+      <input name="sheen_color" type="color3" value="1, 1, 1" />
+      <input name="sheen_roughness" type="float" value="0.3" />
+      <input name="coat" type="float" value="0" />
+      <input name="coat_color" type="color3" value="1, 1, 1" />
+      <input name="coat_roughness" type="float" value="0.1" />
+      <input name="coat_anisotropy" type="float" value="0.0" />
+      <input name="coat_rotation" type="float" value="0.0" />
+      <input name="coat_IOR" type="float" value="1.5" />
+      <input name="coat_normal" type="vector3" nodename="surface_normal" />
+      <input name="coat_affect_color" type="float" value="0" />
+      <input name="coat_affect_roughness" type="float" value="0" />
+      <input name="thin_film_thickness" type="float" value="0" />
+      <input name="thin_film_IOR" type="float" value="1.5" />
+      <input name="emission" type="float" value="0.0" />
+      <input name="emission_color" type="color3" value="1, 1, 1" />
+      <input name="opacity" type="color3" nodename="type_conversion" />
+      <input name="thin_walled" type="boolean" value="false" />
+      <input name="normal" type="vector3" nodename="surface_normal" />
+      <input name="tangent" type="vector3" value="1.0, 0.0, 0.0" />
+    </standard_surface>
+    <normal name="surface_normal" type="vector3">
+      <input name="space" type="string" value="world" />
+    </normal>
+    <constant name="constant_0" type="float">
+      <input name="value" type="float" value="0.300000012" />
+    </constant>
+    <constant name="constant_1" type="color3">
+      <input name="value" type="color3" value="1, 1, 1" />
+    </constant>
+    <constant name="constant_2" type="color3">
+      <input name="value" type="color3" value="1, 1, 1" />
+    </constant>
+    <constant name="constant_3" type="float">
+      <input name="value" type="float" value="0.5" />
+    </constant>
+    <constant name="constant_4" type="float">
+      <input name="value" type="float" value="0.5" />
+    </constant>
+    <constant name="constant_5" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <constant name="roughness_zero_6" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <max name="roughness_nonnegative_7" type="float">
+      <input name="in1" type="float" interfacename="Shininess" />
+      <input name="in2" type="float" nodename="roughness_zero_6" />
+    </max>
+    <sqrt name="roughness_sqrt_8" type="float">
+      <input name="in" type="float" nodename="roughness_nonnegative_7" />
+    </sqrt>
+    <constant name="constant_9" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <convert name="type_conversion" type="color3" nodedef="ND_convert_float_color3">
+      <input name="in" type="float" nodename="constant_9" />
+    </convert>
+    <output name="surface_output" type="surfaceshader" nodename="surface_shader" />
+    <combine3 name="combine3_10" type="color3">
+      <input name="in1" type="float" interfacename="IOR" />
+      <input name="in2" type="float" interfacename="IOR" />
+      <input name="in3" type="float" interfacename="IOR" />
+    </combine3>
+    <dotproduct name="material_ior_11" type="float" nodedef="ND_dotproduct_vector3">
+      <input name="in1" type="vector3" nodename="type_conversion_1" />
+      <input name="in2" type="vector3" value="0.333333333, 0.333333333, 0.333333333" />
+    </dotproduct>
+    <convert name="type_conversion_1" type="vector3" nodedef="ND_convert_color3_vector3">
+      <input name="in" type="color3" nodename="combine3_10" />
+    </convert>
+  </nodegraph>
+  <surfacematerial name="IrayPlus_FastSSS" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodegraph="IrayPlus_FastSSS_graph" output="surface_output" />
+  </surfacematerial>
+  <nodegraph name="IrayPlus_SkinSSS_graph">
+    <input name="IOR" type="float" value="1.39999998" />
+    <input name="OverallSpecularWeight" type="float" value="1" />
+    <input name="ReflEdgeWeight" type="float" value="0" />
+    <input name="ReflGlossiness" type="float" value="1" />
+    <input name="ReflectionWeight" type="float" value="0" />
+    <input name="SpecularWeight1" type="float" value="0.300000012" />
+    <input name="SpecularEdgeWeight1" type="float" value="1" />
+    <input name="Shininess1" type="float" value="1" />
+    <input name="SpecularColour1" type="color3" value="1, 1, 1" />
+    <input name="SpecularWeight2" type="float" value="0.5" />
+    <input name="SpecularEdgeWeight2" type="float" value="0" />
+    <input name="Shininess2" type="float" value="1" />
+    <input name="SpecularColour2" type="color3" value="1, 1, 1" />
+    <input name="UnscatteredDiffuseWeight" type="float" value="0.300000012" />
+    <input name="UnscatteredDiffuseColour" type="color3" value="0.800000012, 0.800000012, 0.800000012" />
+    <input name="OverallDiffuseColoration" type="color3" value="1, 1, 1" />
+    <input name="ScatterBias" type="float" value="0.119999997" />
+    <input name="SubsurfaceScatterRadius" type="float" value="0.730000019" />
+    <input name="TopScatterColour" type="color3" value="1, 0.850000024, 0.600000024" />
+    <input name="TopScatterWeight" type="float" value="0.5" />
+    <input name="SubdermalScatterColour" type="color3" value="0.949999988, 0.5, 0.200000003" />
+    <input name="SubdermalScatterWeight" type="float" value="0.300000012" />
+    <input name="BackScatterColour" type="color3" value="0.699999988, 0.100000001, 0.100000001" />
+    <input name="BackScatterWeight" type="float" value="0.5" />
+    <standard_surface name="surface_shader" type="surfaceshader">
+      <input name="base" type="float" value="1.0" />
+      <input name="base_color" type="color3" value="0.18, 0.18, 0.18" />
+      <input name="diffuse_roughness" type="float" nodename="constant_1" />
+      <input name="metalness" type="float" value="0" />
+      <input name="specular" type="float" value="0.0" />
+      <input name="specular_color" type="color3" value="1, 1, 1" />
+      <input name="specular_roughness" type="float" nodename="specular_roughness_0" />
+      <input name="specular_IOR" type="float" nodename="material_ior_4" />
+      <input name="specular_anisotropy" type="float" value="0.0" />
+      <input name="specular_rotation" type="float" value="0.0" />
+      <input name="transmission" type="float" value="0.0" />
+      <input name="transmission_color" type="color3" interfacename="OverallDiffuseColoration" />
+      <input name="transmission_depth" type="float" value="0" />
+      <input name="transmission_scatter" type="color3" value="0, 0, 0" />
+      <input name="transmission_scatter_anisotropy" type="float" value="0" />
+      <input name="transmission_dispersion" type="float" value="0" />
+      <input name="transmission_extra_roughness" type="float" value="0.0" />
+      <input name="subsurface" type="float" value="0" />
+      <input name="subsurface_color" type="color3" value="1, 1, 1" />
+      <input name="subsurface_radius" type="color3" value="1, 1, 1" />
+      <input name="subsurface_scale" type="float" value="1" />
+      <input name="subsurface_anisotropy" type="float" value="0" />
+      <input name="sheen" type="float" value="0" />
+      <input name="sheen_color" type="color3" value="1, 1, 1" />
+      <input name="sheen_roughness" type="float" value="0.3" />
+      <input name="coat" type="float" value="0" />
+      <input name="coat_color" type="color3" value="1, 1, 1" />
+      <input name="coat_roughness" type="float" value="0.1" />
+      <input name="coat_anisotropy" type="float" value="0.0" />
+      <input name="coat_rotation" type="float" value="0.0" />
+      <input name="coat_IOR" type="float" value="1.5" />
+      <input name="coat_normal" type="vector3" nodename="surface_normal" />
+      <input name="coat_affect_color" type="float" value="0" />
+      <input name="coat_affect_roughness" type="float" value="0" />
+      <input name="thin_film_thickness" type="float" value="0" />
+      <input name="thin_film_IOR" type="float" value="1.5" />
+      <input name="emission" type="float" value="0.0" />
+      <input name="emission_color" type="color3" value="1, 1, 1" />
+      <input name="opacity" type="color3" nodename="type_conversion" />
+      <input name="thin_walled" type="boolean" value="false" />
+      <input name="normal" type="vector3" nodename="surface_normal" />
+      <input name="tangent" type="vector3" value="1.0, 0.0, 0.0" />
+    </standard_surface>
+    <normal name="surface_normal" type="vector3">
+      <input name="space" type="string" value="world" />
+    </normal>
+    <constant name="specular_roughness_0" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <constant name="constant_1" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <constant name="constant_2" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <convert name="type_conversion" type="color3" nodedef="ND_convert_float_color3">
+      <input name="in" type="float" nodename="constant_2" />
+    </convert>
+    <output name="surface_output" type="surfaceshader" nodename="surface_shader" />
+    <combine3 name="combine3_3" type="color3">
+      <input name="in1" type="float" interfacename="IOR" />
+      <input name="in2" type="float" interfacename="IOR" />
+      <input name="in3" type="float" interfacename="IOR" />
+    </combine3>
+    <dotproduct name="material_ior_4" type="float" nodedef="ND_dotproduct_vector3">
+      <input name="in1" type="vector3" nodename="type_conversion_1" />
+      <input name="in2" type="vector3" value="0.333333333, 0.333333333, 0.333333333" />
+    </dotproduct>
+    <convert name="type_conversion_1" type="vector3" nodedef="ND_convert_color3_vector3">
+      <input name="in" type="color3" nodename="combine3_3" />
+    </convert>
+  </nodegraph>
+  <surfacematerial name="IrayPlus_SkinSSS" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodegraph="IrayPlus_SkinSSS_graph" output="surface_output" />
+  </surfacematerial>
+  <nodegraph name="IrayPlus_Generic_graph">
+    <input name="UseDirectReflMap" type="boolean" value="false" />
+    <input name="DirectReflMap" type="float" value="0" />
+    <input name="DirectRefl" type="float" value="40" />
+    <input name="UseObliqueReflMap" type="boolean" value="false" />
+    <input name="ObliqueReflMap" type="float" value="0" />
+    <input name="ObliqueRefl" type="float" value="76" />
+    <input name="EnableReflectivity" type="boolean" value="false" />
+    <input name="Highlights" type="boolean" value="false" />
+    <input name="Colour" type="color3" value="0.5, 0, 0" />
+    <input name="UseGlossinessMap" type="boolean" value="false" />
+    <input name="GlossinessMap" type="float" value="0" />
+    <input name="Glossiness" type="float" value="60" />
+    <input name="TransparencyImageFade" type="float" value="0" />
+    <input name="EnableTransparency" type="boolean" value="false" />
+    <input name="UseTransparencyImage" type="boolean" value="true" />
+    <input name="TransparencyImage" type="float" value="0" />
+    <input name="TransparencyAmount" type="float" value="100" />
+    <input name="UseTranslucencyMap" type="boolean" value="false" />
+    <input name="TranslucencyMap" type="float" value="0" />
+    <input name="TranslucencyAmount" type="float" value="0" />
+    <input name="ByIOR" type="boolean" value="false" />
+    <input name="RefractionIOR" type="float" value="1.39999998" />
+    <input name="ImageFade" type="float" value="0" />
+    <input name="Image" type="color3" value="0.5, 0, 0" />
+    <standard_surface name="surface_shader" type="surfaceshader">
+      <input name="base" type="float" value="1.0" />
+      <input name="base_color" type="color3" nodename="weighted_subtree_158" />
+      <input name="diffuse_roughness" type="float" value="0" />
+      <input name="metalness" type="float" value="0" />
+      <input name="specular" type="float" nodename="conditional_2" />
+      <input name="specular_color" type="color3" nodename="conditional_bsdf_170" />
+      <input name="specular_roughness" type="float" nodename="weighted_subtree_159" />
+      <input name="specular_IOR" type="float" nodename="material_ior_173" />
+      <input name="specular_anisotropy" type="float" nodename="weighted_subtree_160" />
+      <input name="specular_rotation" type="float" nodename="weighted_subtree_161" />
+      <input name="transmission" type="float" value="0.0" />
+      <input name="transmission_color" type="color3" nodename="weighted_subtree_162" />
+      <input name="transmission_depth" type="float" value="0" />
+      <input name="transmission_scatter" type="color3" value="0, 0, 0" />
+      <input name="transmission_scatter_anisotropy" type="float" value="0" />
+      <input name="transmission_dispersion" type="float" value="0" />
+      <input name="transmission_extra_roughness" type="float" nodename="weighted_subtree_163" />
+      <input name="subsurface" type="float" value="0" />
+      <input name="subsurface_color" type="color3" value="1, 1, 1" />
+      <input name="subsurface_radius" type="color3" value="1, 1, 1" />
+      <input name="subsurface_scale" type="float" value="1" />
+      <input name="subsurface_anisotropy" type="float" value="0" />
+      <input name="sheen" type="float" value="0" />
+      <input name="sheen_color" type="color3" value="1, 1, 1" />
+      <input name="sheen_roughness" type="float" value="0.3" />
+      <input name="coat" type="float" value="0" />
+      <input name="coat_color" type="color3" value="1, 1, 1" />
+      <input name="coat_roughness" type="float" value="0.1" />
+      <input name="coat_anisotropy" type="float" value="0.0" />
+      <input name="coat_rotation" type="float" value="0.0" />
+      <input name="coat_IOR" type="float" value="1.5" />
+      <input name="coat_normal" type="vector3" nodename="surface_normal" />
+      <input name="coat_affect_color" type="float" value="0" />
+      <input name="coat_affect_roughness" type="float" value="0" />
+      <input name="thin_film_thickness" type="float" value="0" />
+      <input name="thin_film_IOR" type="float" value="1.5" />
+      <input name="emission" type="float" value="0.0" />
+      <input name="emission_color" type="color3" value="1, 1, 1" />
+      <input name="opacity" type="color3" nodename="type_conversion" />
+      <input name="thin_walled" type="boolean" value="false" />
+      <input name="normal" type="vector3" nodename="surface_normal" />
+      <input name="tangent" type="vector3" value="1.0, 0.0, 0.0" />
+    </standard_surface>
+    <normal name="surface_normal" type="vector3">
+      <input name="space" type="string" value="world" />
+    </normal>
+    <constant name="constant_0" type="float">
+      <input name="value" type="float" value="0.5" />
+    </constant>
+    <constant name="constant_1" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <ifequal name="conditional_2" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="EnableReflectivity" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="constant_0" />
+      <input name="in2" type="float" nodename="constant_1" />
+    </ifequal>
+    <divide name="divide_3" type="float">
+      <input name="in1" type="float" interfacename="TransparencyImageFade" />
+      <input name="in2" type="float" nodename="constant_4" />
+    </divide>
+    <constant name="constant_4" type="float">
+      <input name="value" type="float" value="100" />
+    </constant>
+    <divide name="divide_5" type="float">
+      <input name="in1" type="float" interfacename="TransparencyAmount" />
+      <input name="in2" type="float" nodename="constant_6" />
+    </divide>
+    <constant name="constant_6" type="float">
+      <input name="value" type="float" value="100" />
+    </constant>
+    <constant name="constant_7" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <ifequal name="conditional_8" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="EnableTransparency" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="divide_5" />
+      <input name="in2" type="float" nodename="constant_7" />
+    </ifequal>
+    <constant name="constant_11" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <ifgreater name="comparison_12" type="boolean" nodedef="ND_ifgreater_boolean">
+      <input name="value1" type="float" nodename="constant_11" />
+      <input name="value2" type="float" interfacename="RefractionIOR" />
+    </ifgreater>
+    <constant name="constant_13" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <subtract name="subtract_14" type="float">
+      <input name="in1" type="float" nodename="constant_15" />
+      <input name="in2" type="float" nodename="divide_16" />
+    </subtract>
+    <constant name="constant_15" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <divide name="divide_16" type="float">
+      <input name="in1" type="float" nodename="subtract_17" />
+      <input name="in2" type="float" nodename="add_20" />
+    </divide>
+    <subtract name="subtract_17" type="float">
+      <input name="in1" type="float" nodename="absval_18" />
+      <input name="in2" type="float" nodename="constant_19" />
+    </subtract>
+    <absval name="absval_18" type="float">
+      <input name="in" type="float" interfacename="RefractionIOR" />
+    </absval>
+    <constant name="constant_19" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <add name="add_20" type="float">
+      <input name="in1" type="float" nodename="constant_21" />
+      <input name="in2" type="float" nodename="absval_18" />
+    </add>
+    <constant name="constant_21" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <ifequal name="conditional_22" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" nodename="comparison_12" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="constant_13" />
+      <input name="in2" type="float" nodename="subtract_14" />
+    </ifequal>
+    <subtract name="subtract_23" type="float">
+      <input name="in1" type="float" nodename="constant_24" />
+      <input name="in2" type="float" nodename="conditional_27" />
+    </subtract>
+    <constant name="constant_24" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <divide name="divide_25" type="float">
+      <input name="in1" type="float" interfacename="DirectRefl" />
+      <input name="in2" type="float" nodename="constant_26" />
+    </divide>
+    <constant name="constant_26" type="float">
+      <input name="value" type="float" value="100" />
+    </constant>
+    <ifequal name="conditional_27" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="UseDirectReflMap" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" interfacename="DirectReflMap" />
+      <input name="in2" type="float" nodename="divide_25" />
+    </ifequal>
+    <ifequal name="conditional_28" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="ByIOR" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="conditional_22" />
+      <input name="in2" type="float" nodename="subtract_23" />
+    </ifequal>
+    <divide name="divide_30" type="float">
+      <input name="in1" type="float" nodename="multiply_31" />
+      <input name="in2" type="float" nodename="constant_33" />
+    </divide>
+    <multiply name="multiply_31" type="float">
+      <input name="in1" type="float" interfacename="TranslucencyAmount" />
+      <input name="in2" type="float" nodename="constant_32" />
+    </multiply>
+    <constant name="constant_32" type="float">
+      <input name="value" type="float" value="1.5" />
+    </constant>
+    <constant name="constant_33" type="float">
+      <input name="value" type="float" value="100" />
+    </constant>
+    <ifequal name="conditional_34" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="UseTranslucencyMap" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" interfacename="TranslucencyMap" />
+      <input name="in2" type="float" nodename="divide_30" />
+    </ifequal>
+    <constant name="constant_35" type="color3">
+      <input name="value" type="color3" value="1, 1, 1" />
+    </constant>
+    <divide name="divide_36" type="float">
+      <input name="in1" type="float" nodename="conditional_48" />
+      <input name="in2" type="float" nodename="constant_49" />
+    </divide>
+    <constant name="constant_37" type="float">
+      <input name="value" type="float" value="90" />
+    </constant>
+    <ifgreatereq name="comparison_38" type="boolean" nodedef="ND_ifgreatereq_boolean">
+      <input name="value1" type="float" nodename="constant_37" />
+      <input name="value2" type="float" interfacename="Glossiness" />
+    </ifgreatereq>
+    <constant name="constant_39" type="float">
+      <input name="value" type="float" value="49" />
+    </constant>
+    <ifgreatereq name="comparison_40" type="boolean" nodedef="ND_ifgreatereq_boolean">
+      <input name="value1" type="float" nodename="constant_39" />
+      <input name="value2" type="float" interfacename="Glossiness" />
+    </ifgreatereq>
+    <divide name="divide_41" type="float">
+      <input name="in1" type="float" interfacename="Glossiness" />
+      <input name="in2" type="float" nodename="constant_42" />
+    </divide>
+    <constant name="constant_42" type="float">
+      <input name="value" type="float" value="1.39999998" />
+    </constant>
+    <divide name="divide_43" type="float">
+      <input name="in1" type="float" interfacename="Glossiness" />
+      <input name="in2" type="float" nodename="constant_44" />
+    </divide>
+    <constant name="constant_44" type="float">
+      <input name="value" type="float" value="1.20000005" />
+    </constant>
+    <ifequal name="conditional_45" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" nodename="comparison_40" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="divide_41" />
+      <input name="in2" type="float" nodename="divide_43" />
+    </ifequal>
+    <divide name="divide_46" type="float">
+      <input name="in1" type="float" interfacename="Glossiness" />
+      <input name="in2" type="float" nodename="constant_47" />
+    </divide>
+    <constant name="constant_47" type="float">
+      <input name="value" type="float" value="1.04999995" />
+    </constant>
+    <ifequal name="conditional_48" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" nodename="comparison_38" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="conditional_45" />
+      <input name="in2" type="float" nodename="divide_46" />
+    </ifequal>
+    <constant name="constant_49" type="float">
+      <input name="value" type="float" value="100" />
+    </constant>
+    <ifequal name="conditional_50" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="UseGlossinessMap" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" interfacename="GlossinessMap" />
+      <input name="in2" type="float" nodename="divide_36" />
+    </ifequal>
+    <constant name="constant_51" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <ifgreatereq name="comparison_52" type="boolean" nodedef="ND_ifgreatereq_boolean">
+      <input name="value1" type="float" nodename="conditional_50" />
+      <input name="value2" type="float" nodename="constant_51" />
+    </ifgreatereq>
+    <constant name="constant_53" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <sqrt name="sqrt_54" type="float">
+      <input name="in" type="float" nodename="multiply_55" />
+    </sqrt>
+    <multiply name="multiply_55" type="float">
+      <input name="in1" type="float" nodename="exp2_97" />
+      <input name="in2" type="float" nodename="constant_98" />
+    </multiply>
+    <subtract name="subtract_56" type="float">
+      <input name="in1" type="float" nodename="constant_57" />
+      <input name="in2" type="float" nodename="multiply_58" />
+    </subtract>
+    <constant name="constant_57" type="float">
+      <input name="value" type="float" value="-4" />
+    </constant>
+    <multiply name="multiply_58" type="float">
+      <input name="in1" type="float" nodename="conditional_73" />
+      <input name="in2" type="float" nodename="constant_74" />
+    </multiply>
+    <divide name="divide_59" type="float">
+      <input name="in1" type="float" nodename="conditional_71" />
+      <input name="in2" type="float" nodename="constant_72" />
+    </divide>
+    <constant name="constant_60" type="float">
+      <input name="value" type="float" value="90" />
+    </constant>
+    <ifgreatereq name="comparison_61" type="boolean" nodedef="ND_ifgreatereq_boolean">
+      <input name="value1" type="float" nodename="constant_60" />
+      <input name="value2" type="float" interfacename="Glossiness" />
+    </ifgreatereq>
+    <constant name="constant_62" type="float">
+      <input name="value" type="float" value="49" />
+    </constant>
+    <ifgreatereq name="comparison_63" type="boolean" nodedef="ND_ifgreatereq_boolean">
+      <input name="value1" type="float" nodename="constant_62" />
+      <input name="value2" type="float" interfacename="Glossiness" />
+    </ifgreatereq>
+    <divide name="divide_64" type="float">
+      <input name="in1" type="float" interfacename="Glossiness" />
+      <input name="in2" type="float" nodename="constant_65" />
+    </divide>
+    <constant name="constant_65" type="float">
+      <input name="value" type="float" value="1.39999998" />
+    </constant>
+    <divide name="divide_66" type="float">
+      <input name="in1" type="float" interfacename="Glossiness" />
+      <input name="in2" type="float" nodename="constant_67" />
+    </divide>
+    <constant name="constant_67" type="float">
+      <input name="value" type="float" value="1.20000005" />
+    </constant>
+    <ifequal name="conditional_68" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" nodename="comparison_63" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="divide_64" />
+      <input name="in2" type="float" nodename="divide_66" />
+    </ifequal>
+    <divide name="divide_69" type="float">
+      <input name="in1" type="float" interfacename="Glossiness" />
+      <input name="in2" type="float" nodename="constant_70" />
+    </divide>
+    <constant name="constant_70" type="float">
+      <input name="value" type="float" value="1.04999995" />
+    </constant>
+    <ifequal name="conditional_71" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" nodename="comparison_61" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="conditional_68" />
+      <input name="in2" type="float" nodename="divide_69" />
+    </ifequal>
+    <constant name="constant_72" type="float">
+      <input name="value" type="float" value="100" />
+    </constant>
+    <ifequal name="conditional_73" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="UseGlossinessMap" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" interfacename="GlossinessMap" />
+      <input name="in2" type="float" nodename="divide_59" />
+    </ifequal>
+    <constant name="constant_74" type="float">
+      <input name="value" type="float" value="14" />
+    </constant>
+    <constant name="exp2_base_75" type="float" />
+    <power name="exp2_76" type="float" />
+    <subtract name="subtract_77" type="float">
+      <input name="in1" type="float" nodename="constant_78" />
+      <input name="in2" type="float" nodename="multiply_79" />
+    </subtract>
+    <constant name="constant_78" type="float">
+      <input name="value" type="float" value="-4" />
+    </constant>
+    <multiply name="multiply_79" type="float">
+      <input name="in1" type="float" nodename="conditional_94" />
+      <input name="in2" type="float" nodename="constant_95" />
+    </multiply>
+    <divide name="divide_80" type="float">
+      <input name="in1" type="float" nodename="conditional_92" />
+      <input name="in2" type="float" nodename="constant_93" />
+    </divide>
+    <constant name="constant_81" type="float">
+      <input name="value" type="float" value="90" />
+    </constant>
+    <ifgreatereq name="comparison_82" type="boolean" nodedef="ND_ifgreatereq_boolean">
+      <input name="value1" type="float" nodename="constant_81" />
+      <input name="value2" type="float" interfacename="Glossiness" />
+    </ifgreatereq>
+    <constant name="constant_83" type="float">
+      <input name="value" type="float" value="49" />
+    </constant>
+    <ifgreatereq name="comparison_84" type="boolean" nodedef="ND_ifgreatereq_boolean">
+      <input name="value1" type="float" nodename="constant_83" />
+      <input name="value2" type="float" interfacename="Glossiness" />
+    </ifgreatereq>
+    <divide name="divide_85" type="float">
+      <input name="in1" type="float" interfacename="Glossiness" />
+      <input name="in2" type="float" nodename="constant_86" />
+    </divide>
+    <constant name="constant_86" type="float">
+      <input name="value" type="float" value="1.39999998" />
+    </constant>
+    <divide name="divide_87" type="float">
+      <input name="in1" type="float" interfacename="Glossiness" />
+      <input name="in2" type="float" nodename="constant_88" />
+    </divide>
+    <constant name="constant_88" type="float">
+      <input name="value" type="float" value="1.20000005" />
+    </constant>
+    <ifequal name="conditional_89" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" nodename="comparison_84" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="divide_85" />
+      <input name="in2" type="float" nodename="divide_87" />
+    </ifequal>
+    <divide name="divide_90" type="float">
+      <input name="in1" type="float" interfacename="Glossiness" />
+      <input name="in2" type="float" nodename="constant_91" />
+    </divide>
+    <constant name="constant_91" type="float">
+      <input name="value" type="float" value="1.04999995" />
+    </constant>
+    <ifequal name="conditional_92" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" nodename="comparison_82" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="conditional_89" />
+      <input name="in2" type="float" nodename="divide_90" />
+    </ifequal>
+    <constant name="constant_93" type="float">
+      <input name="value" type="float" value="100" />
+    </constant>
+    <ifequal name="conditional_94" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="UseGlossinessMap" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" interfacename="GlossinessMap" />
+      <input name="in2" type="float" nodename="divide_80" />
+    </ifequal>
+    <constant name="constant_95" type="float">
+      <input name="value" type="float" value="14" />
+    </constant>
+    <constant name="exp2_base_96" type="float">
+      <input name="value" type="float" value="2.0" />
+    </constant>
+    <power name="exp2_97" type="float">
+      <input name="in1" type="float" nodename="exp2_base_96" />
+      <input name="in2" type="float" nodename="subtract_77" />
+    </power>
+    <constant name="constant_98" type="float">
+      <input name="value" type="float" value="2" />
+    </constant>
+    <ifequal name="conditional_99" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" nodename="comparison_52" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="constant_53" />
+      <input name="in2" type="float" nodename="sqrt_54" />
+    </ifequal>
+    <constant name="roughness_zero_100" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <max name="roughness_nonnegative_101" type="float">
+      <input name="in1" type="float" nodename="conditional_99" />
+      <input name="in2" type="float" nodename="roughness_zero_100" />
+    </max>
+    <sqrt name="roughness_sqrt_102" type="float">
+      <input name="in" type="float" nodename="roughness_nonnegative_101" />
+    </sqrt>
+    <constant name="conditional_value_103" type="color3">
+      <input name="value" type="color3" value="0.18, 0.18, 0.18" />
+    </constant>
+    <mix name="weighted_subtree_104" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" interfacename="Colour" />
+      <input name="bg" type="color3" nodename="conditional_value_103" />
+      <input name="mix" type="float" nodename="conditional_8" />
+    </mix>
+    <constant name="conditional_value_105" type="float">
+      <input name="value" type="float" value="0.2" />
+    </constant>
+    <mix name="weighted_subtree_106" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="roughness_sqrt_102" />
+      <input name="bg" type="float" nodename="conditional_value_105" />
+      <input name="mix" type="float" nodename="conditional_8" />
+    </mix>
+    <constant name="conditional_value_107" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <constant name="conditional_value_108" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <mix name="weighted_subtree_109" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="conditional_value_108" />
+      <input name="bg" type="float" nodename="conditional_value_107" />
+      <input name="mix" type="float" nodename="conditional_8" />
+    </mix>
+    <constant name="conditional_value_110" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <constant name="conditional_value_111" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <mix name="weighted_subtree_112" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="conditional_value_111" />
+      <input name="bg" type="float" nodename="conditional_value_110" />
+      <input name="mix" type="float" nodename="conditional_8" />
+    </mix>
+    <constant name="conditional_value_113" type="color3">
+      <input name="value" type="color3" value="1, 1, 1" />
+    </constant>
+    <mix name="weighted_subtree_114" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" nodename="constant_35" />
+      <input name="bg" type="color3" nodename="conditional_value_113" />
+      <input name="mix" type="float" nodename="conditional_8" />
+    </mix>
+    <constant name="conditional_value_115" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <constant name="conditional_value_116" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <mix name="weighted_subtree_117" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="conditional_value_116" />
+      <input name="bg" type="float" nodename="conditional_value_115" />
+      <input name="mix" type="float" nodename="conditional_8" />
+    </mix>
+    <ifequal name="conditional_119" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="UseTransparencyImage" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" interfacename="TransparencyImage" />
+      <input name="in2" type="float" nodename="divide_5" />
+    </ifequal>
+    <constant name="constant_120" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <ifequal name="conditional_121" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="EnableTransparency" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="conditional_119" />
+      <input name="in2" type="float" nodename="constant_120" />
+    </ifequal>
+    <constant name="constant_124" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <ifgreater name="comparison_125" type="boolean" nodedef="ND_ifgreater_boolean">
+      <input name="value1" type="float" nodename="constant_124" />
+      <input name="value2" type="float" interfacename="RefractionIOR" />
+    </ifgreater>
+    <constant name="constant_126" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <subtract name="subtract_127" type="float">
+      <input name="in1" type="float" nodename="constant_128" />
+      <input name="in2" type="float" nodename="divide_129" />
+    </subtract>
+    <constant name="constant_128" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <divide name="divide_129" type="float">
+      <input name="in1" type="float" nodename="subtract_130" />
+      <input name="in2" type="float" nodename="add_132" />
+    </divide>
+    <subtract name="subtract_130" type="float">
+      <input name="in1" type="float" nodename="absval_18" />
+      <input name="in2" type="float" nodename="constant_131" />
+    </subtract>
+    <constant name="constant_131" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <add name="add_132" type="float">
+      <input name="in1" type="float" nodename="constant_133" />
+      <input name="in2" type="float" nodename="absval_18" />
+    </add>
+    <constant name="constant_133" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <ifequal name="conditional_134" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" nodename="comparison_125" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="constant_126" />
+      <input name="in2" type="float" nodename="subtract_127" />
+    </ifequal>
+    <subtract name="subtract_135" type="float">
+      <input name="in1" type="float" nodename="constant_136" />
+      <input name="in2" type="float" nodename="conditional_27" />
+    </subtract>
+    <constant name="constant_136" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <ifequal name="conditional_137" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="ByIOR" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" nodename="conditional_134" />
+      <input name="in2" type="float" nodename="subtract_135" />
+    </ifequal>
+    <divide name="divide_139" type="float">
+      <input name="in1" type="float" nodename="multiply_140" />
+      <input name="in2" type="float" nodename="constant_142" />
+    </divide>
+    <multiply name="multiply_140" type="float">
+      <input name="in1" type="float" interfacename="TranslucencyAmount" />
+      <input name="in2" type="float" nodename="constant_141" />
+    </multiply>
+    <constant name="constant_141" type="float">
+      <input name="value" type="float" value="1.5" />
+    </constant>
+    <constant name="constant_142" type="float">
+      <input name="value" type="float" value="100" />
+    </constant>
+    <ifequal name="conditional_143" type="float" nodedef="ND_ifequal_floatB">
+      <input name="value1" type="boolean" interfacename="UseTranslucencyMap" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="float" interfacename="TranslucencyMap" />
+      <input name="in2" type="float" nodename="divide_139" />
+    </ifequal>
+    <constant name="constant_144" type="color3">
+      <input name="value" type="color3" value="1, 1, 1" />
+    </constant>
+    <constant name="roughness_zero_145" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <max name="roughness_nonnegative_146" type="float">
+      <input name="in1" type="float" nodename="conditional_99" />
+      <input name="in2" type="float" nodename="roughness_zero_145" />
+    </max>
+    <sqrt name="roughness_sqrt_147" type="float">
+      <input name="in" type="float" nodename="roughness_nonnegative_146" />
+    </sqrt>
+    <constant name="conditional_value_148" type="color3">
+      <input name="value" type="color3" value="0.18, 0.18, 0.18" />
+    </constant>
+    <mix name="weighted_subtree_149" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" interfacename="Colour" />
+      <input name="bg" type="color3" nodename="conditional_value_148" />
+      <input name="mix" type="float" nodename="conditional_121" />
+    </mix>
+    <mix name="weighted_subtree_150" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="roughness_sqrt_147" />
+      <input name="bg" type="float" nodename="weighted_subtree_106" />
+      <input name="mix" type="float" nodename="conditional_121" />
+    </mix>
+    <constant name="conditional_value_151" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <mix name="weighted_subtree_152" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="conditional_value_151" />
+      <input name="bg" type="float" nodename="weighted_subtree_109" />
+      <input name="mix" type="float" nodename="conditional_121" />
+    </mix>
+    <constant name="conditional_value_153" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <mix name="weighted_subtree_154" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="conditional_value_153" />
+      <input name="bg" type="float" nodename="weighted_subtree_112" />
+      <input name="mix" type="float" nodename="conditional_121" />
+    </mix>
+    <mix name="weighted_subtree_155" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" nodename="constant_144" />
+      <input name="bg" type="color3" nodename="weighted_subtree_114" />
+      <input name="mix" type="float" nodename="conditional_121" />
+    </mix>
+    <constant name="conditional_value_156" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <mix name="weighted_subtree_157" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="conditional_value_156" />
+      <input name="bg" type="float" nodename="weighted_subtree_117" />
+      <input name="mix" type="float" nodename="conditional_121" />
+    </mix>
+    <mix name="weighted_subtree_158" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" nodename="weighted_subtree_149" />
+      <input name="bg" type="color3" nodename="weighted_subtree_104" />
+      <input name="mix" type="float" nodename="divide_3" />
+    </mix>
+    <mix name="weighted_subtree_159" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="weighted_subtree_150" />
+      <input name="bg" type="float" nodename="weighted_subtree_106" />
+      <input name="mix" type="float" nodename="divide_3" />
+    </mix>
+    <mix name="weighted_subtree_160" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="weighted_subtree_152" />
+      <input name="bg" type="float" nodename="weighted_subtree_109" />
+      <input name="mix" type="float" nodename="divide_3" />
+    </mix>
+    <mix name="weighted_subtree_161" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="weighted_subtree_154" />
+      <input name="bg" type="float" nodename="weighted_subtree_112" />
+      <input name="mix" type="float" nodename="divide_3" />
+    </mix>
+    <mix name="weighted_subtree_162" type="color3" nodedef="ND_mix_color3">
+      <input name="fg" type="color3" nodename="weighted_subtree_155" />
+      <input name="bg" type="color3" nodename="weighted_subtree_114" />
+      <input name="mix" type="float" nodename="divide_3" />
+    </mix>
+    <mix name="weighted_subtree_163" type="float" nodedef="ND_mix_float">
+      <input name="fg" type="float" nodename="weighted_subtree_157" />
+      <input name="bg" type="float" nodename="weighted_subtree_117" />
+      <input name="mix" type="float" nodename="divide_3" />
+    </mix>
+    <constant name="constant_166" type="color3">
+      <input name="value" type="color3" value="1, 1, 1" />
+    </constant>
+    <multiply name="microfacet_tint_167" type="color3">
+      <input name="in1" type="color3" nodename="constant_166" />
+      <input name="in2" type="color3" interfacename="Colour" />
+    </multiply>
+    <multiply name="microfacet_transmission_tint_168" type="color3">
+      <input name="in1" type="color3" nodename="constant_166" />
+      <input name="in2" type="color3" interfacename="Colour" />
+    </multiply>
+    <constant name="constant_169" type="color3">
+      <input name="value" type="color3" value="1, 1, 1" />
+    </constant>
+    <ifequal name="conditional_bsdf_170" type="color3" nodedef="ND_ifequal_color3B">
+      <input name="value1" type="boolean" interfacename="Highlights" />
+      <input name="value2" type="boolean" value="true" />
+      <input name="in1" type="color3" nodename="microfacet_tint_167" />
+      <input name="in2" type="color3" nodename="constant_169" />
+    </ifequal>
+    <constant name="constant_171" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <convert name="type_conversion" type="color3" nodedef="ND_convert_float_color3">
+      <input name="in" type="float" nodename="constant_171" />
+    </convert>
+    <output name="surface_output" type="surfaceshader" nodename="surface_shader" />
+    <combine3 name="combine3_172" type="color3">
+      <input name="in1" type="float" interfacename="RefractionIOR" />
+      <input name="in2" type="float" interfacename="RefractionIOR" />
+      <input name="in3" type="float" interfacename="RefractionIOR" />
+    </combine3>
+    <dotproduct name="material_ior_173" type="float" nodedef="ND_dotproduct_vector3">
+      <input name="in1" type="vector3" nodename="type_conversion_1" />
+      <input name="in2" type="vector3" value="0.333333333, 0.333333333, 0.333333333" />
+    </dotproduct>
+    <convert name="type_conversion_1" type="vector3" nodedef="ND_convert_color3_vector3">
+      <input name="in" type="color3" nodename="combine3_172" />
+    </convert>
+  </nodegraph>
+  <surfacematerial name="IrayPlus_Generic" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodegraph="IrayPlus_Generic_graph" output="surface_output" />
+  </surfacematerial>
+  <nodegraph name="IrayPlus_SSS_graph">
+    <input name="IOR" type="float" value="1" />
+    <input name="AbsorbCoeff" type="float" value="0.100000001" />
+    <input name="Transmission" type="color3" value="0.949999988, 0.899999976, 0.699999988" />
+    <input name="ScatterCoeff" type="float" value="1" />
+    <standard_surface name="surface_shader" type="surfaceshader">
+      <input name="base" type="float" value="0.0" />
+      <input name="base_color" type="color3" value="0.18, 0.18, 0.18" />
+      <input name="diffuse_roughness" type="float" value="0" />
+      <input name="metalness" type="float" value="0" />
+      <input name="specular" type="float" value="1.0" />
+      <input name="specular_color" type="color3" nodename="constant_0" />
+      <input name="specular_roughness" type="float" nodename="specular_roughness_1" />
+      <input name="specular_IOR" type="float" nodename="material_ior_4" />
+      <input name="specular_anisotropy" type="float" value="0.0" />
+      <input name="specular_rotation" type="float" value="0.0" />
+      <input name="transmission" type="float" value="1.0" />
+      <input name="transmission_color" type="color3" nodename="constant_0" />
+      <input name="transmission_depth" type="float" value="0" />
+      <input name="transmission_scatter" type="color3" value="0, 0, 0" />
+      <input name="transmission_scatter_anisotropy" type="float" value="0" />
+      <input name="transmission_dispersion" type="float" value="0" />
+      <input name="transmission_extra_roughness" type="float" value="0.0" />
+      <input name="subsurface" type="float" value="0" />
+      <input name="subsurface_color" type="color3" value="1, 1, 1" />
+      <input name="subsurface_radius" type="color3" value="1, 1, 1" />
+      <input name="subsurface_scale" type="float" value="1" />
+      <input name="subsurface_anisotropy" type="float" value="0" />
+      <input name="sheen" type="float" value="0" />
+      <input name="sheen_color" type="color3" value="1, 1, 1" />
+      <input name="sheen_roughness" type="float" value="0.3" />
+      <input name="coat" type="float" value="0" />
+      <input name="coat_color" type="color3" value="1, 1, 1" />
+      <input name="coat_roughness" type="float" value="0.1" />
+      <input name="coat_anisotropy" type="float" value="0.0" />
+      <input name="coat_rotation" type="float" value="0.0" />
+      <input name="coat_IOR" type="float" value="1.5" />
+      <input name="coat_normal" type="vector3" nodename="surface_normal" />
+      <input name="coat_affect_color" type="float" value="0" />
+      <input name="coat_affect_roughness" type="float" value="0" />
+      <input name="thin_film_thickness" type="float" value="0" />
+      <input name="thin_film_IOR" type="float" value="1.5" />
+      <input name="emission" type="float" value="0.0" />
+      <input name="emission_color" type="color3" value="1, 1, 1" />
+      <input name="opacity" type="color3" nodename="type_conversion" />
+      <input name="thin_walled" type="boolean" value="false" />
+      <input name="normal" type="vector3" nodename="surface_normal" />
+      <input name="tangent" type="vector3" value="1.0, 0.0, 0.0" />
+    </standard_surface>
+    <normal name="surface_normal" type="vector3">
+      <input name="space" type="string" value="world" />
+    </normal>
+    <constant name="constant_0" type="color3">
+      <input name="value" type="color3" value="1, 1, 1" />
+    </constant>
+    <constant name="specular_roughness_1" type="float">
+      <input name="value" type="float" value="0.0" />
+    </constant>
+    <constant name="constant_2" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+    <convert name="type_conversion" type="color3" nodedef="ND_convert_float_color3">
+      <input name="in" type="float" nodename="constant_2" />
+    </convert>
+    <output name="surface_output" type="surfaceshader" nodename="surface_shader" />
+    <combine3 name="combine3_3" type="color3">
+      <input name="in1" type="float" interfacename="IOR" />
+      <input name="in2" type="float" interfacename="IOR" />
+      <input name="in3" type="float" interfacename="IOR" />
+    </combine3>
+    <dotproduct name="material_ior_4" type="float" nodedef="ND_dotproduct_vector3">
+      <input name="in1" type="vector3" nodename="type_conversion_1" />
+      <input name="in2" type="vector3" value="0.333333333, 0.333333333, 0.333333333" />
+    </dotproduct>
+    <convert name="type_conversion_1" type="vector3" nodedef="ND_convert_color3_vector3">
+      <input name="in" type="color3" nodename="combine3_3" />
+    </convert>
+  </nodegraph>
+  <surfacematerial name="IrayPlus_SSS" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodegraph="IrayPlus_SSS_graph" output="surface_output" />
+  </surfacematerial>
+</materialx>

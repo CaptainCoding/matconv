@@ -37,4 +37,3 @@ export material math_composed(
         scattering: df::diffuse_reflection_bsdf(tint: tint)
     )
 );
-
