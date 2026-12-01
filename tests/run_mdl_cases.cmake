@@ -48,6 +48,7 @@ set(cases
     "texture_channels|<extract "
     "metallic_diffuse_layer|<mix name=\"metal_diffuse_mix_"
     "color_layers|<mix name=\"color_layer_"
+    "matrix2|<combine2 name=\"matrix_vector_"
     "fractional_color|<fract "
     "scalar_vector_constructor|<fract "
     "vector_lerp|<mix "
@@ -78,6 +79,9 @@ set(roundtrip_directory "${OUTPUT_DIR}/roundtrip")
 file(MAKE_DIRECTORY "${roundtrip_directory}")
 
 foreach(material IN ITEMS direct_curve_parameters direct_curve_partial direct_curve_tinted)
+    if(DEFINED MATCONV_CASE_FILTER AND NOT material MATCHES "${MATCONV_CASE_FILTER}")
+        continue()
+    endif()
     set(output "${OUTPUT_DIR}/${material}.mtlx")
     execute_process(
         COMMAND "${MATCONV_EXECUTABLE}" mdl-to-mtlx
@@ -137,6 +141,9 @@ foreach(case IN LISTS cases)
     string(REPLACE "|" ";" parts "${case}")
     list(GET parts 0 material)
     list(GET parts 1 expected)
+    if(DEFINED MATCONV_CASE_FILTER AND NOT material MATCHES "${MATCONV_CASE_FILTER}")
+        continue()
+    endif()
     set(input "${MDL_CASES_DIR}/${material}.mdl")
     set(output "${OUTPUT_DIR}/${material}.mtlx")
 
@@ -662,6 +669,10 @@ foreach(case IN LISTS cases)
         foreach(fragment IN ITEMS "<mix name=\"color_layer_"
                 "<add name=\"color_layer_add_" "<multiply name=\"color_layer_multiply_"
                 "<overlay name=\"color_layer_overlay_"
+                "<screen name=\"color_layer_screen_"
+                "<input name=\"bg\" type=\"color3\" nodename=\"color_layer_overlay_"
+                "<input name=\"fg\" type=\"color3\" interfacename=\"foreground\""
+                "<input name=\"mix\" type=\"float\" interfacename=\"weight\""
                 "<input name=\"fg\" type=\"color3\" nodename=\"color_layer_multiply_"
                 "<subtract name=\"fmod_"
                 "ND_logical_or" "ND_logical_and" "ND_logical_not")
@@ -670,8 +681,41 @@ foreach(case IN LISTS cases)
                 message(FATAL_ERROR "color_layers is missing '${fragment}'.")
             endif()
         endforeach()
-        if("${stdout}${stderr}" MATCHES "unsupported ::base::texture_return|unsupported MDL call")
+        if("${stdout}${stderr}" MATCHES
+                "unsupported ::base::texture_return|unsupported MDL call|unsupported blend_color_layers mode")
             message(FATAL_ERROR "color_layers has untranslated expressions:\n${stdout}${stderr}")
+        endif()
+        if(NOT generated MATCHES
+                "<screen name=\"color_layer_screen_[0-9]+\" type=\"color3\" nodedef=\"ND_screen_color3\">\n      <input name=\"fg\" type=\"color3\" interfacename=\"foreground\" />\n      <input name=\"bg\" type=\"color3\" nodename=\"color_layer_overlay_[0-9]+\" />\n      <input name=\"mix\" type=\"float\" interfacename=\"weight\" />")
+            message(FATAL_ERROR "color_layers did not preserve screen inputs and weight.")
+        endif()
+    endif()
+    if(material STREQUAL "matrix2")
+        foreach(fragment IN ITEMS "<combine2 name=\"matrix_vector_"
+                "<combine2 name=\"matrix_column_" "<multiply name=\"matrix_product_"
+                "interfacename=\"a\"" "interfacename=\"b\""
+                "interfacename=\"c\"" "interfacename=\"d\""
+                "interfacename=\"x\"" "interfacename=\"y\"")
+            string(FIND "${generated}" "${fragment}" found)
+            if(found EQUAL -1)
+                message(FATAL_ERROR "matrix2 is missing '${fragment}'.")
+            endif()
+        endforeach()
+        if("${stdout}${stderr}" MATCHES "unsupported MDL call|could not be represented")
+            message(FATAL_ERROR "matrix2 has untranslated expressions:\n${stdout}${stderr}")
+        endif()
+        foreach(pair IN ITEMS "a|x" "b|x" "c|y" "d|y")
+            string(REPLACE "|" ";" components "${pair}")
+            list(GET components 0 coefficient)
+            list(GET components 1 scale)
+            if(NOT generated MATCHES
+                    "<multiply name=\"matrix_product_[0-9]+\" type=\"float\">\n      <input name=\"in1\" type=\"float\" interfacename=\"${coefficient}\" />\n      <input name=\"in2\" type=\"float\" interfacename=\"${scale}\" />")
+                message(FATAL_ERROR "matrix2 lost coefficient ${coefficient} * ${scale}.")
+            endif()
+        endforeach()
+        if(NOT generated MATCHES
+                "<combine2 name=\"matrix_column_[0-9]+\" type=\"vector2\">\n      <input name=\"in1\" type=\"float\" interfacename=\"c\" />\n      <input name=\"in2\" type=\"float\" interfacename=\"d\" />")
+            message(FATAL_ERROR "matrix2 did not preserve the second column.")
         endif()
     endif()
     if(material STREQUAL "unsupported_color_layer")

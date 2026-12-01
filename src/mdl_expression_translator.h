@@ -314,10 +314,11 @@ private:
                                 mi::Size column, mi::Size row);
 
   MxExpression matrix_column(const mdl::IExpression *expression,
-                             mi::Size column);
+                             mi::Size column, mi::Size dimension);
 
   MxExpression matrix_vector_product(const mdl::IExpression *matrix,
-                                     const mdl::IExpression *vector);
+                                     const mdl::IExpression *vector,
+                                     mi::Size dimension);
 
   MxExpression conditional_texture_coordinates(
       const mdl::IExpression_direct_call *call, bool tangent, bool u);

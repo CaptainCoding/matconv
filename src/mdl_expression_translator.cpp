@@ -1128,15 +1128,18 @@ MxExpression ExpressionTranslator::translate_call(
       mi::base::Handle<const mdl::IValue> value(
           static_cast<const mdl::IExpression_constant *>(index.get())
               ->get_value());
-      if (!matrix || !column || !element || matrix->get_size() != 4 ||
-          column->get_size() != 4 ||
+      if (!matrix || !column || !element ||
+          (matrix->get_size() != 2 && matrix->get_size() != 4) ||
+          column->get_size() != matrix->get_size() ||
           element->get_kind() != mdl::IType::TK_FLOAT || !value ||
           value->get_kind() != mdl::IValue::VK_INT)
         return {};
       const mi::Sint32 component =
           static_cast<const mdl::IValue_int *>(value.get())->get_value();
-      return component >= 0 && component < 4
-                 ? matrix_column(source.get(), static_cast<mi::Size>(component))
+      return component >= 0 &&
+                     static_cast<mi::Size>(component) < matrix->get_size()
+                 ? matrix_column(source.get(), static_cast<mi::Size>(component),
+                                 matrix->get_size())
                  : MxExpression{};
     }
     if ((type != "vector2" && type != "vector3" && type != "vector4") ||
@@ -1183,18 +1186,21 @@ MxExpression ExpressionTranslator::translate_call(
                                                      : nullptr);
     mi::base::Handle<const mdl::IType> right_type(right ? right->get_type()
                                                        : nullptr);
-    if (left_type && left_type->get_kind() == mdl::IType::TK_MATRIX &&
-        mdl_type_to_materialx(right_type.get()) == "vector4") {
+    if (left_type && left_type->get_kind() == mdl::IType::TK_MATRIX) {
       mi::base::Handle<const mdl::IType_matrix> matrix(
           left_type->get_interface<mdl::IType_matrix>());
       mi::base::Handle<const mdl::IType_vector> column(
           matrix ? matrix->get_element_type() : nullptr);
       mi::base::Handle<const mdl::IType_atomic> element(
           column ? column->get_element_type() : nullptr);
-      if (matrix && column && element && matrix->get_size() == 4 &&
-          column->get_size() == 4 &&
-          element->get_kind() == mdl::IType::TK_FLOAT)
-        return matrix_vector_product(left.get(), right.get());
+      if (matrix && column && element &&
+          (matrix->get_size() == 2 || matrix->get_size() == 4) &&
+          column->get_size() == matrix->get_size() &&
+          element->get_kind() == mdl::IType::TK_FLOAT &&
+          mdl_type_to_materialx(right_type.get()) ==
+              "vector" + std::to_string(matrix->get_size()))
+        return matrix_vector_product(left.get(), right.get(),
+                                     matrix->get_size());
     }
   }
   if (semantic == S::DS_TERNARY) {

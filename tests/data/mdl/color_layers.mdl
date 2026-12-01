@@ -18,7 +18,8 @@ export material color_layers(
             base::color_layer(foreground, weight, base::color_layer_blend),
             base::color_layer(color(0.1), -remainder, base::color_layer_add),
             base::color_layer(color(0.8, 0.6, 0.4), weight, base::color_layer_multiply),
-            base::color_layer(color(0.2, 0.7, 0.6), weight, base::color_layer_overlay)
+            base::color_layer(color(0.2, 0.7, 0.6), weight, base::color_layer_overlay),
+            base::color_layer(foreground, weight, base::color_layer_screen)
         ),
         base: background
     ).tint;

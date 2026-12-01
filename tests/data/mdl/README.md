@@ -63,7 +63,8 @@ reverse direction.
 | `struct_fields_partial.mdl` | An unsupported struct-field branch is not substituted silently |
 | `texture_channels.mdl` | Texture channel indexing, numeric selection and negation |
 | `metallic_diffuse_layer.mdl` | Color-weighted metallic and diffuse layering approximation |
-| `color_layers.mdl` | Layer blend/add/multiply/overlay, boolean expressions and signed scalar remainder |
+| `color_layers.mdl` | Layer blend/add/multiply/overlay/screen, boolean expressions and signed scalar remainder |
+| `matrix2.mdl` | Parameterized 2×2 matrix products, vector multiplication and column indexing |
 | `fractional_color.mdl` | Fractional part of a vector, including a negative coordinate |
 | `scalar_vector_constructor.mdl` | Scalar replication and lengths for two-, three- and four-component vectors |
 | `vector_lerp.mdl` | Componentwise vector interpolation with independently varying weights |

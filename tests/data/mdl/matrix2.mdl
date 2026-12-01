@@ -1,0 +1,16 @@
+mdl 1.7;
+
+import ::df::*;
+
+export material matrix2(
+    float a = 0.2, float b = 0.3, float c = 0.4, float d = 0.5,
+    float x = 0.6, float y = 0.7
+) = let {
+    float2x2 matrix = float2x2(a, b, c, d);
+    float2x2 scale = float2x2(x, 0.0, 0.0, y);
+    float2 result = (matrix * scale) * float2(x, y);
+    float2 column = matrix[1];
+} in material(
+    surface: material_surface(scattering: df::diffuse_reflection_bsdf(
+        tint: color(result.x, result.y, column.x + column.y)))
+);

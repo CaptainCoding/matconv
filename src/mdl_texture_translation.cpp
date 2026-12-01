@@ -88,7 +88,15 @@ std::optional<mi::Sint32> ExpressionTranslator::texture_coordinate_index(
 MxExpression
 ExpressionTranslator::matrix_component(const mdl::IExpression *expression,
                                        mi::Size column, mi::Size row) {
-  if (!expression || column >= 4 || row >= 4)
+  if (!expression)
+    return {};
+  mi::base::Handle<const mdl::IType> type(expression->get_type());
+  mi::base::Handle<const mdl::IType_matrix> matrix_type(
+      type ? type->get_interface<mdl::IType_matrix>() : nullptr);
+  mi::base::Handle<const mdl::IType_vector> column_type(
+      matrix_type ? matrix_type->get_element_type() : nullptr);
+  if (!matrix_type || !column_type || column >= matrix_type->get_size() ||
+      row >= column_type->get_size())
     return {};
   if (expression->get_kind() == mdl::IExpression::EK_TEMPORARY) {
     mi::base::Handle<const mdl::IExpression> resolved(resolve_temporary(
@@ -136,7 +144,13 @@ ExpressionTranslator::matrix_component(const mdl::IExpression *expression,
     mi::base::Handle<const mdl::IExpression> right(
         args->get_expression(mi::Size(1)));
     MxExpression result;
-    for (mi::Size k = 0; k < 4; ++k) {
+    mi::base::Handle<const mdl::IType> left_type(left ? left->get_type()
+                                                     : nullptr);
+    mi::base::Handle<const mdl::IType_matrix> left_matrix(
+        left_type ? left_type->get_interface<mdl::IType_matrix>() : nullptr);
+    if (!left_matrix)
+      return {};
+    for (mi::Size k = 0; k < left_matrix->get_size(); ++k) {
       MxExpression a = matrix_component(left.get(), k, row);
       MxExpression b = matrix_component(right.get(), column, k);
       if (!a.valid() || !b.valid())
@@ -153,10 +167,10 @@ ExpressionTranslator::matrix_component(const mdl::IExpression *expression,
   }
   if (definition->get_semantic() !=
           mdl::IFunction_definition::DS_MATRIX_ELEM_CONSTRUCTOR ||
-      args->get_size() != 16)
+      args->get_size() != matrix_type->get_size() * column_type->get_size())
     return {};
   mi::base::Handle<const mdl::IExpression> component(
-      args->get_expression(column * 4 + row));
+      args->get_expression(column * column_type->get_size() + row));
   MxExpression result = translate(component.get());
   return result.type == "float" ? result : MxExpression{};
 }
@@ -177,11 +191,13 @@ ExpressionTranslator::conditional_texture_coordinates(
 }
 
 MxExpression ExpressionTranslator::matrix_column(
-    const mdl::IExpression *expression, mi::Size column) {
-  mx::NodePtr result = graph_->addNode("combine4", next_name("matrix_column"),
-                                       "vector4");
+    const mdl::IExpression *expression, mi::Size column, mi::Size dimension) {
+  const std::string size = std::to_string(dimension);
+  mx::NodePtr result = graph_->addNode("combine" + size,
+                                       next_name("matrix_column"),
+                                       "vector" + size);
   add_node_inputs_from_definition(result);
-  for (mi::Size row = 0; row < 4; ++row) {
+  for (mi::Size row = 0; row < dimension; ++row) {
     MxExpression component = matrix_component(expression, column, row);
     if (!component.valid() ||
         !connect_expression(
@@ -190,19 +206,21 @@ MxExpression ExpressionTranslator::matrix_column(
       return {};
   }
   ++report_.translated_nodes;
-  return {result, {}, "vector4"};
+  return {result, {}, "vector" + size};
 }
 
 MxExpression ExpressionTranslator::matrix_vector_product(
-    const mdl::IExpression *matrix, const mdl::IExpression *vector) {
+    const mdl::IExpression *matrix, const mdl::IExpression *vector,
+    mi::Size dimension) {
+  const std::string size = std::to_string(dimension);
   MxExpression source = translate(vector);
-  if (!source.valid() || source.type != "vector4")
+  if (!source.valid() || source.type != "vector" + size)
     return {};
   std::array<MxExpression, 4> components;
-  for (mi::Size column = 0; column < 4; ++column) {
+  for (mi::Size column = 0; column < dimension; ++column) {
     mx::NodePtr extract =
         graph_->addNode("extract", next_name("matrix_vector_input"), "float");
-    extract->setNodeDefString("ND_extract_vector4");
+    extract->setNodeDefString("ND_extract_vector" + size);
     add_node_inputs_from_definition(extract);
     extract->getInput("index")->setValueString(std::to_string(column));
     if (!connect_expression(source, extract->getInput("in"), report_, material_,
@@ -211,12 +229,13 @@ MxExpression ExpressionTranslator::matrix_vector_product(
     components[column] = {extract, {}, "float"};
     ++report_.translated_nodes;
   }
-  mx::NodePtr result = graph_->addNode("combine4", next_name("matrix_vector"),
-                                       "vector4");
+  mx::NodePtr result = graph_->addNode("combine" + size,
+                                       next_name("matrix_vector"),
+                                       "vector" + size);
   add_node_inputs_from_definition(result);
-  for (mi::Size row = 0; row < 4; ++row) {
+  for (mi::Size row = 0; row < dimension; ++row) {
     MxExpression sum;
-    for (mi::Size column = 0; column < 4; ++column) {
+    for (mi::Size column = 0; column < dimension; ++column) {
       MxExpression coefficient = matrix_component(matrix, column, row);
       if (!coefficient.valid())
         return {};
@@ -234,7 +253,7 @@ MxExpression ExpressionTranslator::matrix_vector_product(
       return {};
   }
   ++report_.translated_nodes;
-  return {result, {}, "vector4"};
+  return {result, {}, "vector" + size};
 }
 
 MxExpression
@@ -927,7 +946,8 @@ MxExpression ExpressionTranslator::translate_color_layers(
       return {};
     const std::string mode = enum_name(argument(layer, "mode").get());
     if (mode != "color_layer_blend" && mode != "color_layer_add" &&
-        mode != "color_layer_multiply" && mode != "color_layer_overlay") {
+        mode != "color_layer_multiply" && mode != "color_layer_overlay" &&
+        mode != "color_layer_screen") {
       report_.warn(material_ + ": unsupported blend_color_layers mode " +
                    (mode.empty() ? "<nonconstant>" : mode) + ".");
       return {};
@@ -937,20 +957,22 @@ MxExpression ExpressionTranslator::translate_color_layers(
     if (!color.valid() || color.type != "color3" || !weight.valid() ||
         weight.type != "float")
       return {};
-    if (mode == "color_layer_overlay") {
-      mx::NodePtr overlay = graph_->addNode(
-          "overlay", next_name("color_layer_overlay"), "color3");
-      overlay->setNodeDefString("ND_overlay_color3");
-      add_node_inputs_from_definition(overlay);
-      if (!connect_expression(result, overlay->getInput("bg"), report_,
+    if (mode == "color_layer_overlay" || mode == "color_layer_screen") {
+      const std::string category =
+          mode == "color_layer_overlay" ? "overlay" : "screen";
+      mx::NodePtr blend = graph_->addNode(
+          category, next_name("color_layer_" + category), "color3");
+      blend->setNodeDefString("ND_" + category + "_color3");
+      add_node_inputs_from_definition(blend);
+      if (!connect_expression(result, blend->getInput("bg"), report_,
                               material_, "color layer base") ||
-          !connect_expression(color, overlay->getInput("fg"), report_,
+          !connect_expression(color, blend->getInput("fg"), report_,
                               material_, "color layer color") ||
-          !connect_expression(weight, overlay->getInput("mix"), report_,
+          !connect_expression(weight, blend->getInput("mix"), report_,
                               material_, "color layer weight"))
         return {};
       ++report_.translated_nodes;
-      result = {overlay, {}, "color3"};
+      result = {blend, {}, "color3"};
       continue;
     }
     if (mode == "color_layer_add")
